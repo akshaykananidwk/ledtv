@@ -35,4 +35,7 @@ return [
     'the customer account is created' => 'ग्राहक का अकाउंट बनने पर',
     'the customer\'s first invoice is marked paid (creates the commission)' => 'ग्राहक का पहला इनवॉइस भुगतान होने पर (कमीशन बनता है)',
     'the public sign-up form is sent (with the partner code of the referral link)' => 'रजिस्ट्रेशन फॉर्म भेजने पर (रेफरल लिंक के पार्टनर कोड के साथ)',
+    'Send test event' => 'टेस्ट इवेंट भेजें',
+    'Test event failed: :m' => 'टेस्ट इवेंट असफल: :m',
+    'Test event received by AK Earn (:s). Check AK Earn → Sites → this site → Live event log.' => 'AK Earn को टेस्ट इवेंट मिल गया (:s). AK Earn → Sites → यह साइट → Live event log देखें.',
 ];

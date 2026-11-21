@@ -32,6 +32,12 @@ screen-wise schedule karo, emergency message moklo, TV reboot/update karo.*
 | Android TV app | [`android/`](android) | Kotlin, ExoPlayer 2.19, Retrofit, OkHttp, Glide, WorkManager — min SDK 21, target 34 |
 | Documentation | [`docs/`](docs) | Install guide, TV setup, admin guide, API, developer guide (tenancy + extension points), security, test report |
 
+## What's new in 2.10.6 — AK Earn test event
+
+| Change | Detail |
+|---|---|
+| **Send test event** | Super Admin → AK Earn partners: sends one harmless server event (`visit`, no customer / amount) so the AK Earn connection check shows "Server events received" without a real sign-up or payment |
+
 ## What's new in 2.10.5 — AK Earn partner connector
 
 | Change | Detail |

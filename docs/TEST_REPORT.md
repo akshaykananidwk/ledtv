@@ -1,3 +1,10 @@
+# 2.10.6 — AK Earn test event (2026-11-21)
+
+- `AkEarnTest` extended (test event = `visit`, no customer / amount / partner): passes. Full PHP suite: 687 tests, 26,827 assertions, 2 failures, both not caused by this change:
+  - `BusinessAppsTest::testClassScheduleAdminAppAndTenancy` also fails without this change. It expects sample classes still to come today, and the suite ran at 23:4x IST.
+  - `EmailFlowsTest::testStartTlsSequenceAndConnectionErrors` failed once in the full run (local SMTP stub) and passed when run again on its own.
+- Live check (headless Chromium on https://ledtv.akdwk.in/): ak-connect.js loads (200); the page-view beacon POST /api/v1/beacon gets 204 on the home page and the sign-up page; ak_vid cookie is set on .akdwk.in; the sign-up form gets the hidden ak_ref / ak_vid fields.
+
 # 2.10.5 — AK Earn partner connector (2026-11-21)
 
 - Full PHP suite: **687 tests, 26,814 assertions, 1 failure** — new `AkEarnTest` (6 tests: signed requests match the AK Earn HMAC spec, lead with the visitor's ref, signup with the stored ref after a later approval, order_created / payment_success / renewal / cancel from invoices, admin cookie never used for invoices, queue on 5xx and retry by `AkEarnTask`, 4xx not retried, nothing sent when not connected, product sync, page never prints the secret, script tag + CSP only when connected). The one failure, `ScreenTransferTest::testTransferEverythingCopiesDetailsAndContent`, also fails without this change: the test seeds a 23:00–23:30 "screen off" window and the suite ran at 23:1x IST, so the screen was off. It depends on the clock, not on this release.

@@ -283,6 +283,12 @@ final class AkEarn
         return is_array($l) ? $l : [];
     }
 
+    /** Harmless server-side test event (type visit: no customer, no money) for the AK Earn connection check. */
+    public static function testEvent(): array
+    {
+        return self::event('visit', 'visit-test-' . bin2hex(random_bytes(6)), ['meta' => ['page' => 'admin connection test'], 'ref_code' => '', 'visitor_id' => '']);
+    }
+
     public static function ping(): array
     {
         return self::request('/api/v1/ping', ['ping' => true], false);

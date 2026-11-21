@@ -223,6 +223,14 @@ final class AkEarnTest extends TestCase
         $this->assertSame('active', $basic['status']);
         $this->assertStringEndsWith('/signup.php', $basic['url']);
         $this->assertSame('ok', AkEarn::syncProducts()['status']);
+        self::$calls = [];
+        $this->assertSame('processed', AkEarn::testEvent()['results'][0]['status']);
+        $ev = self::events()[0];
+        $this->assertSame('visit', $ev['type']);
+        $this->assertStringStartsWith('visit-test-', $ev['event_id']);
+        $this->assertSame('', $ev['ref_code']);
+        $this->assertArrayNotHasKey('customer_mobile', $ev);
+        $this->assertArrayNotHasKey('amount', $ev);
 
         [$s] = (new AdminSession(self::$url, 'akboss'))->get('platform_akearn.php');
         $this->assertSame(403, $s);

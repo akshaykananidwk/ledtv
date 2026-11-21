@@ -49,6 +49,9 @@ payment. Network errors, 5xx and 429 are queued (platform setting `akearn_queue`
 `AkEarnTask` every 15 minutes, before the next event, or with *Send queued events now*; 4xx (bad data) is not
 retried. The page shows the last 50 events (mobile masked) with the master's status.
 
+*Send test event* (2.10.6) sends one server-side `visit` event (`visit-test-…`, no customer, no amount, no partner)
+so the AK Earn connection check can see a server event without a real sign-up or payment.
+
 Not used: daily stats push (per-event hooks exist), SSO login.
 
 Tests: `tests/Integration/Apps/AkEarnTest.php`.

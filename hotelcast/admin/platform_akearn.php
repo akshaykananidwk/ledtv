@@ -34,6 +34,12 @@ if (is_post()) {
         ($r['status'] ?? '') === 'ok'
             ? flash('success', __('Connection OK: :m', ['m' => (string) ($r['message'] ?? 'ok')]))
             : flash('danger', __('Connection failed: :m', ['m' => (string) ($r['message'] ?? 'error')]));
+    } elseif ($op === 'testevent') {
+        $r = AkEarn::testEvent();
+        $st = (string) ($r['results'][0]['status'] ?? $r['status'] ?? 'error');
+        in_array($st, ['ok', 'processed', 'duplicate', 'ignored'], true)
+            ? flash('success', __('Test event received by AK Earn (:s). Check AK Earn → Sites → this site → Live event log.', ['s' => $st]))
+            : flash('danger', __('Test event failed: :m', ['m' => (string) ($r['results'][0]['error'] ?? $r['message'] ?? $st)]));
     } elseif ($op === 'sync') {
         $r = AkEarn::syncProducts();
         ($r['status'] ?? '') === 'ok'
@@ -70,6 +76,7 @@ require __DIR__ . '/partials/header.php';
     <?php if ($on): ?>
     <div class="card mt-3"><div class="card-body d-flex flex-wrap gap-2">
       <form method="post"><?= Csrf::field() ?><button class="btn btn-outline-secondary" name="op" value="ping"><i class="bi bi-activity"></i> <?= e(__('Test connection')) ?></button></form>
+      <form method="post"><?= Csrf::field() ?><button class="btn btn-outline-secondary" name="op" value="testevent"><i class="bi bi-send-check"></i> <?= e(__('Send test event')) ?></button></form>
       <form method="post"><?= Csrf::field() ?><button class="btn btn-outline-secondary" name="op" value="sync"><i class="bi bi-box-seam"></i> <?= e(__('Send plans as products')) ?></button></form>
       <?php if ($queued): ?><form method="post"><?= Csrf::field() ?><button class="btn btn-outline-warning" name="op" value="flush"><i class="bi bi-arrow-repeat"></i> <?= e(__('Send :n queued event(s) now', ['n' => $queued])) ?></button></form><?php endif; ?>
     </div></div>
