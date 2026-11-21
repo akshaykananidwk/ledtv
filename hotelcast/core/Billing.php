@@ -52,7 +52,7 @@ final class Billing
         $taxPct = max(0.0, (float) Settings::platform('billing_tax_percent', '0'));
         [$amount, $tax, $total] = self::calc($tvCount, $unitPrice, $taxPct);
         $dueDays = max(0, (int) Settings::platform('invoice_due_days', '15'));
-        return DB::transaction(function () use ($hotel, $from, $to, $userId, $tvCount, $unitPrice, $taxPct, $amount, $tax, $total, $dueDays, $notes) {
+        $id = (int) DB::transaction(function () use ($hotel, $from, $to, $userId, $tvCount, $unitPrice, $taxPct, $amount, $tax, $total, $dueDays, $notes) {
             return DB::insert('invoices', [
                 'hotel_id' => (int) $hotel['id'],
                 'number' => self::nextNumber((int) date('Y')),
@@ -75,6 +75,8 @@ final class Billing
                 'created_at' => now(),
             ]);
         });
+        AkEarn::invoiceCreated($id); // 2.10.5 AK Earn order_created (never throws)
+        return $id;
     }
 
     /** Snapshot of the customer's billing details at invoice time. */
@@ -142,6 +144,9 @@ final class Billing
             'payment_method' => mb_substr(trim($method), 0, 40) ?: null,
         ], 'id = :id', ['id' => $id]);
         self::reactivateIfPaid((int) $inv['hotel_id']);
+        if ($inv['status'] !== 'paid') {
+            AkEarn::invoicePaid($id); // 2.10.5 AK Earn payment_success / renewal (never throws)
+        }
     }
 
     public static function cancel(int $id): void
@@ -152,6 +157,7 @@ final class Billing
         }
         DB::update('invoices', ['status' => 'cancelled'], 'id = :id', ['id' => $id]);
         self::reactivateIfPaid((int) $inv['hotel_id']);
+        AkEarn::invoiceCancelled($id);
     }
 
     /** Days an unpaid invoice is past its due date (0 when not overdue). */

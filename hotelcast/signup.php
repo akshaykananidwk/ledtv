@@ -59,6 +59,7 @@ function signup_page(string $title, callable $body, array $brand, string $lang):
     </div>
   </div></div>
 </div>
+<?= AkEarn::scriptTag() ?>
 </body>
 </html>
     <?php
@@ -222,7 +223,7 @@ signup_page(__('Start your :n-day free trial', ['n' => $days]), static function 
     <p class="text-center text-muted small"><?= e(__('No payment details needed. Your account is ready in a minute, with sample screens and content.')) ?></p>
     <?php if (!empty($errors['_'])): ?><div class="alert alert-danger" role="alert"><?= e($errors['_']) ?></div><?php endif; ?>
     <?php if ($errors && empty($errors['_'])): ?><div class="alert alert-danger" role="alert"><?= e(__('Please correct the marked fields.')) ?></div><?php endif; ?>
-    <form method="post" action="<?= e(base_url('signup.php')) ?>" class="row g-3" novalidate autocomplete="on">
+    <form method="post" action="<?= e(base_url('signup.php')) ?>" class="row g-3" novalidate autocomplete="on" data-ak-form>
       <?= Csrf::field() ?><input type="hidden" name="op" value="register"><input type="hidden" name="ts" value="<?= e(Signup::formToken()) ?>">
       <div class="hc-hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off" value=""></div>
       <div class="col-sm-7"><label class="form-label" for="hotel_name"><?= e(__('Business name')) ?> *</label>

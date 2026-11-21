@@ -110,5 +110,6 @@ body{background:#f1f5f9}
   <?php endif; ?>
   <p class="text-center small text-muted mt-4"><?= e($brand['product']) ?><?= $brand['support_phone'] !== '' || $brand['support_email'] !== '' ? ' · ' . e(__('Support')) . ': ' . e(trim($brand['support_phone'] . ' ' . $brand['support_email'])) : '' ?></p>
 </main>
+<?= AkEarn::scriptTag() ?>
 </body>
 </html>

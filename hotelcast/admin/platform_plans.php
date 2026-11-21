@@ -43,6 +43,7 @@ if (is_post()) {
             $id = DB::insert('plans', $data + ['created_at' => now()]);
         }
         ActivityLog::add($plan ? 'plan_update' : 'plan_create', 'plan', $id, $data['name']);
+        AkEarn::syncProducts(); // 2.10.5 plans = AK Earn products (never throws)
         flash('success', __('Plan ":n" saved.', ['n' => $data['name']]));
     } elseif ($op === 'copy' && $plan) {
         $base = mb_substr(__('Copy of :n', ['n' => $plan['name']]), 0, 110);

@@ -44,7 +44,8 @@ $appShort = preg_replace('#^https?://#', '', rtrim(base_url('app'), '/'));
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-cache');
 header('Vary: Cookie, Accept-Language');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'nonce-$nonce'; script-src 'self' 'nonce-$nonce'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
+$akSrc = AkEarn::cspSource(); // 2.10.5 AK Earn connector script + page-view beacon
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'nonce-$nonce'; script-src 'self' 'nonce-$nonce'$akSrc; font-src 'self'; connect-src 'self'$akSrc; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
 
 $title = $product . ' — ' . __('Digital signage & TV management for every business');
 $description = __('Control every TV screen of your business from one place: live darshan, menus, offers, token queues, timetables, notices and emergency alerts. Works on Android TV, Fire TV and any browser, in English, Gujarati and Hindi.');
@@ -536,5 +537,6 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
   </div>
 </footer>
 <a class="totop" href="#top" aria-label="<?= e(__('Back to top')) ?>"><i class="bi bi-arrow-up" aria-hidden="true"></i></a>
+<?= AkEarn::scriptTag() ?>
 </body>
 </html>

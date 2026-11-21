@@ -39,5 +39,6 @@ header('Content-Type: text/html; charset=utf-8');
 <p><?= e(__('The TV app is not available for download right now. Please contact support.')) ?></p>
 <?php if (!empty($brand['support_phone'])): ?><p><?= e($brand['support_phone']) ?></p><?php endif; ?>
 <p><a href="<?= e(base_url()) ?>"><?= e($brand['product']) ?></a></p>
+<?= AkEarn::scriptTag() ?>
 </body>
 </html>

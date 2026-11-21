@@ -300,8 +300,12 @@ final class Signup
             'password_hash' => $dup && $mode === 'otp' ? null : Auth::hash($data['password']),
             'duplicate' => $dup ? 1 : 0, 'ip_address' => $ip, 'user_agent' => mb_substr($ua, 0, 255),
             'terms_accepted_at' => now(), 'created_at' => now(),
+            'ak_ref' => AkEarn::visitorRef() ?: null, 'ak_vid' => AkEarn::visitorId() ?: null,
         ]);
         Logger::write('signup', 'info', 'Sign-up submitted', ['id' => $id, 'mode' => $mode, 'duplicate' => $dup]);
+        // 2.10.5 AK Earn: the filled-in form is a lead (with the partner code of the visitor's referral link).
+        AkEarn::trackLead($data['owner_name'], $data['mobile'], null, $data['hotel_name'] . ' · ' . $data['city'] . ' · ' . $data['tv_estimate'] . ' TV',
+            AkEarn::visitorRef(), AkEarn::visitorId());
         if ($mode === 'otp') {
             self::sendOtp($id);
             return ['id' => $id, 'next' => 'verify'];
@@ -525,6 +529,7 @@ final class Signup
         DB::query("UPDATE signups SET status = 'approved', hotel_id = :h, user_id = :u, trial_ends_at = :t, password_hash = NULL, otp_hash = NULL WHERE id = :id",
             ['h' => $hid, 'u' => $uid, 't' => $ends, 'id' => $id]);
         ActivityLog::add('signup_trial', 'hotel', $hid, 'Free trial started by online sign-up #' . $id, $hid);
+        AkEarn::trackSignup((string) $s['owner_name'], (string) $s['mobile'], (string) $s['email'], (string) ($s['ak_ref'] ?? ''), (string) ($s['ak_vid'] ?? ''));
         self::notifyPlatform($id, 'created');
         self::sendWelcome($id);
         Logger::write('signup', 'info', 'Trial hotel created', ['signup' => $id, 'hotel' => $hid]);
@@ -645,11 +650,18 @@ final class Signup
         $prev = self::pendingUpgrade($hotelId);
         if ($prev && DB::value("SELECT status FROM invoices WHERE id = :id AND hotel_id = :h", ['id' => $prev['invoice_id'], 'h' => $hotelId]) === 'unpaid') {
             DB::query("UPDATE invoices SET status = 'cancelled' WHERE id = :id AND hotel_id = :h", ['id' => $prev['invoice_id'], 'h' => $hotelId]);
+            AkEarn::invoiceCancelled((int) $prev['invoice_id'], 'replaced by a new upgrade request');
         }
         $from = date('Y-m-d');
         $to = date('Y-m-d', strtotime('+1 month -1 day'));
-        $iid = Billing::createInvoice($hotelId, $from, $to, $userId, $tvs, (float) $plan['price_per_tv_month'], 'Upgrade from free trial to plan ' . $plan['name']);
+        AkEarn::$holdInvoice = true;
+        try {
+            $iid = Billing::createInvoice($hotelId, $from, $to, $userId, $tvs, (float) $plan['price_per_tv_month'], 'Upgrade from free trial to plan ' . $plan['name']);
+        } finally {
+            AkEarn::$holdInvoice = false;
+        }
         DB::query('UPDATE invoices SET plan_name = :p WHERE id = :id', ['p' => $plan['name'], 'id' => $iid]);
+        AkEarn::invoiceCreated($iid); // AK Earn order_created with the chosen plan
         Settings::setFor($hotelId, 'trial_upgrade', json_out(['plan_id' => (int) $plan['id'], 'invoice_id' => $iid, 'tvs' => $tvs, 'at' => now()]));
         DB::query('UPDATE signups SET upgrade_plan_id = :p, upgrade_invoice_id = :i, upgrade_requested_at = :n WHERE hotel_id = :h',
             ['p' => $plan['id'], 'i' => $iid, 'n' => now(), 'h' => $hotelId]);

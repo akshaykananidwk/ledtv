@@ -32,6 +32,13 @@ screen-wise schedule karo, emergency message moklo, TV reboot/update karo.*
 | Android TV app | [`android/`](android) | Kotlin, ExoPlayer 2.19, Retrofit, OkHttp, Glide, WorkManager — min SDK 21, target 34 |
 | Documentation | [`docs/`](docs) | Install guide, TV setup, admin guide, API, developer guide (tenancy + extension points), security, test report |
 
+## What's new in 2.10.5 — AK Earn partner connector
+
+| Change | Detail |
+|---|---|
+| **AK Earn connection** | Super Admin → AK Earn partners: site key + secret from earn.akdwk.in (secret never shown again), *Save and test* (signed ping), plans sent as products, last events, retry queue |
+| **Partner tracking** | Referral links (`?ref=`) are remembered on the public pages; sign-up form = `lead`, account created = `signup`, invoice = `order_created`, first payment = `payment_success`, later payments = `renewal`, cancelled invoice = `cancel`. Tracking never blocks a sign-up or payment. See `docs/modules/ak_earn.md` |
+
 ## What's new in 2.10.4 — WhatsApp messages to all customers
 
 | Change | Detail |

@@ -19,6 +19,8 @@ return [
     ['platform_live', 'platform_live.php', 'platform.manage', 'bi-broadcast', __('Live darshan'), 'platform'],
     ['platform_content', 'platform_content.php', 'platform.manage', 'bi-collection-play', __('Content overview'), 'platform'],
     // 2.10.4 Super Admin → WhatsApp messages (core/WhatsApp.php): custom message to every customer's mobile.
+    // 2.10.5 Super Admin → AK Earn partners (core/AkEarn.php): partner / commission connector.
+    ['platform_akearn', 'platform_akearn.php', 'platform.manage', 'bi-people', __('AK Earn partners'), 'platform'],
     ['platform_whatsapp', 'platform_whatsapp.php', 'platform.manage', 'bi-whatsapp', __('WhatsApp messages'), 'platform'],
     ['platform_reports', 'platform_reports.php', 'platform.manage', 'bi-graph-up', __('Reports'), 'platform'],
     ['platform_audit', 'platform_audit.php', 'platform.manage', 'bi-journal-check', __('Audit logs'), 'platform'],
