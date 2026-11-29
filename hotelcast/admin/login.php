@@ -43,8 +43,13 @@ if (is_post()) {
     Csrf::check();
     $username = req_str('username', $_POST, 190);
     $password = is_string($_POST['password'] ?? null) ? (string) $_POST['password'] : '';
-    if ($username === '' || $password === '') {
+    if (Captcha::honeypotTripped()) {
+        $error = __('Invalid username or password.'); // 2.10.7 bot filled the hidden field
+    } elseif ($username === '' || $password === '') {
         $error = __('Enter your email or username and your password.');
+    } elseif (Captcha::loginNeedsCaptcha($username) && !Captcha::verify('login', $_POST['captcha'] ?? null)) {
+        // 2.10.7 captcha for owners / platform / unknown names (not for staff accounts); checked before the password.
+        $error = __('The security code is wrong. Please type the characters of the new picture.');
     } else {
         [$ok, $msg] = Auth::attempt($username, $password);
         if ($ok) {
@@ -115,6 +120,7 @@ $user = null;
             <button class="btn btn-outline-secondary" type="button" onclick="var p=document.getElementById('password');p.type=p.type==='password'?'text':'password'" aria-label="<?= e(__('Show password')) ?>"><i class="bi bi-eye"></i></button>
           </div>
         </div>
+        <?= Captcha::field('login', null, __('Staff accounts can leave this empty.')) ?>
         <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-box-arrow-in-right"></i> <?= e(__('Log in')) ?></button>
       </form>
       <?php if (!$brandHotel && (Signup::enabled() || Demo::publicEnabled())): // Free trial (#17) / public demo (#21) ?>

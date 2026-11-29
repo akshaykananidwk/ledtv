@@ -12,7 +12,10 @@ $next = is_string($_REQUEST['next'] ?? null) ? (string) $_REQUEST['next'] : '';
 $email = '';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $email = mb_substr(trim((string) ($_POST['email'] ?? '')), 0, 190);
-    [$adv, $err] = Marketplace::attempt($email, (string) ($_POST['password'] ?? ''), client_ip());
+    // 2.10.7 captcha + honeypot before the password is checked.
+    [$adv, $err] = Captcha::honeypotTripped() || !Captcha::verify('adv_login', $_POST['captcha'] ?? null)
+        ? [null, __('The security code is wrong. Please type the characters of the new picture.')]
+        : Marketplace::attempt($email, (string) ($_POST['password'] ?? ''), client_ip());
     if ($adv) {
         MarketplacePortal::login($adv);
         redirect($adv['status'] === 'unverified' ? MarketplacePortal::url('verify.php') : MarketplacePortal::safeNext($next));
@@ -29,6 +32,7 @@ MarketplacePortal::header(__('Log in'));
       <input class="form-control form-control-lg" id="l_email" name="email" type="email" autocomplete="email" required value="<?= e($email) ?>"></div>
     <div><label class="form-label" for="l_pw"><?= e(__('Password')) ?></label>
       <input class="form-control form-control-lg" id="l_pw" name="password" type="password" autocomplete="current-password" required></div>
+    <?= Captcha::field('adv_login', MarketplacePortal::url('captcha.php')) ?>
     <button class="btn btn-primary btn-lg"><?= e(__('Log in')) ?></button>
   </form>
   <p class="mt-3 text-center"><?= e(__('New here?')) ?> <a href="<?= e(MarketplacePortal::url('signup.php')) ?>"><?= e(__('Create a free account')) ?></a></p>

@@ -33,6 +33,8 @@ if (is_post()) {
     $login = req_str('login', $_POST, 190);
     if ($login === '') {
         $error = __('Enter your email address or username.');
+    } elseif (Captcha::honeypotTripped() || !Captcha::verify('forgot', $_POST['captcha'] ?? null)) {
+        $error = __('The security code is wrong. Please type the characters of the new picture.'); // 2.10.7
     } else {
         $status = PasswordReset::request($login, client_ip());
         $wait = (int) (HC_PWRESET_MIN_MS - (microtime(true) - $start) * 1000);
@@ -74,6 +76,7 @@ auth_page(__('Forgot password?'), static function () use ($sent, $error, $login,
           <input type="text" class="form-control form-control-lg" id="login" name="login" value="<?= e($login) ?>" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="190" inputmode="email">
         </div>
       </div>
+      <?= Captcha::field('forgot') ?>
       <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-send"></i> <?= e(__('Send reset link')) ?></button>
     </form>
     <div class="text-center mt-3 small"><a href="<?= e(admin_url('login.php', $bq)) ?>"><i class="bi bi-arrow-left"></i> <?= e(__('Back to login')) ?></a></div>

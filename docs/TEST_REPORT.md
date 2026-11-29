@@ -1,3 +1,18 @@
+# 2.10.7 — captcha against bots (2026-11-29)
+
+- Full PHP suite: **693 tests, 26,977 assertions, 1 failure**.
+  - New `CaptchaTest` (6 tests) covers:
+    - answers are single use, ignore case / spaces and expire after 10 minutes;
+    - the PNG picture is 170×56 and never cached;
+    - owners and platform admins need the captcha to log in, also a platform admin carrying a hotel_id (upgraded install);
+    - customer staff / reception log in without it;
+    - a wrong captcha does not count as a password try;
+    - the honeypot field is checked, and the Super Admin on/off switch works (customers get 403);
+    - forgot password, trial sign-up, "send a new code" (OTP), and the advertiser sign-up / log in / new code all need it.
+  - `MigrationUpgradeTest` now checks that a real (non-sandbox) install shows the captcha after the upgrade, then switches it off for the scripted logins.
+  - The one failure, `ProvisioningTest::testStatusRateLimitPerCode`, comes from the edge of a fixed rate-limit window. It passed when run again on its own; this change does not touch the provisioning API.
+- Screenshot of the Gujarati log-in page with the captcha checked by eye. The real site was not tested from here.
+
 # 2.10.6 — AK Earn test event (2026-11-21)
 
 - `AkEarnTest` extended (test event = `visit`, no customer / amount / partner): passes. Full PHP suite: 687 tests, 26,827 assertions, 2 failures, both not caused by this change:

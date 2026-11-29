@@ -188,6 +188,13 @@ final class MigrationUpgradeTest extends TestCase
             $this->assertSame(200, $s);
             $this->assertSame(1, $j['data']['hotel']['id']);
             $this->assertSame(self::$ids['room2'], $j['data']['room']['id']);
+            // 2.10.7: a real (non-sandbox) installation asks owners / platform admins for the captcha after the
+            // upgrade; switched off here so the scripted logins below can sign in.
+            [, , $html] = TestEnv::http('GET', $url . 'admin/login.php');
+            $this->assertStringContainsString('data-captcha="login"', $html);
+            self::$pdo->exec("INSERT INTO system_settings (hotel_id, setting_key, setting_value) VALUES (0, 'captcha_enabled', '0') ON DUPLICATE KEY UPDATE setting_value = '0'");
+            [, , $html] = TestEnv::http('GET', $url . 'admin/login.php');
+            $this->assertStringNotContainsString('data-captcha="login"', $html);
             // The old owner logs in with full access: hotel pages + platform + updater.
             $owner = new AdminSession($url, 'owner', 'Owner123!');
             // 2.9.5: index.php sends the Super Admin to the console dashboard; the own business stays reachable.

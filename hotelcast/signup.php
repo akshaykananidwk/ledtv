@@ -90,7 +90,7 @@ if (is_post()) {
         $old = $_POST;
         $age = Signup::formAge($_POST['ts'] ?? null);
         $hp = trim((string) (is_scalar($_POST['website'] ?? null) ? $_POST['website'] : ''));
-        if ($hp !== '') {
+        if ($hp !== '' || Captcha::honeypotTripped()) {
             // Honeypot filled: a bot. Answer like a normal manual-review request, store nothing.
             Logger::write('signup', 'warning', 'Sign-up honeypot triggered', ['ip' => $ip]);
             redirect(base_url('signup.php?step=pending'));
@@ -100,7 +100,11 @@ if (is_post()) {
         } elseif ($age < (int) Signup::setting('signup_min_seconds')) {
             $errors['_'] = __('That was very fast. Please check your details and send the form again.');
         }
-        if (!$errors && Signup::setting('signup_captcha') === '1' && !Signup::captchaValid($_POST['captcha'] ?? null)) {
+        if (!$errors && Captcha::enabled()) {
+            if (!Captcha::verify('signup', $_POST['captcha'] ?? null)) { // 2.10.7 picture captcha
+                $errors['captcha'] = __('The security code is wrong. Please type the characters of the new picture.');
+            }
+        } elseif (!$errors && Signup::setting('signup_captcha') === '1' && !Signup::captchaValid($_POST['captcha'] ?? null)) {
             $errors['captcha'] = __('Wrong answer to the math question.');
         }
         if (!$errors) {
@@ -133,9 +137,14 @@ if (is_post()) {
             redirect(base_url('signup.php'));
         }
         if ($op === 'resend') {
-            $sentOk = Signup::sendOtp($sid, true);
+            if (!Captcha::verify('otp', $_POST['captcha'] ?? null)) { // 2.10.7: a new code is only sent after the captcha
+                $errors['_'] = __('The security code is wrong. Please type the characters of the new picture.');
+                $sentOk = false;
+            } else {
+                $sentOk = Signup::sendOtp($sid, true);
+            }
             $_SESSION['hc_signup_mailfail'] = Signup::$mailFailed;
-            $notice = $sentOk ? __('We sent a new code.') : (Signup::$mailFailed ? null : __('Please wait a minute before asking for a new code (max. 3 codes).'));
+            $notice = !empty($errors['_']) ? null : ($sentOk ? __('We sent a new code.') : (Signup::$mailFailed ? null : __('Please wait a minute before asking for a new code (max. 3 codes).')));
         } elseif (RateLimiter::hit('signup_otp:' . $ip, 20, 3600) > 0) {
             http_response_code(429);
             $errors['_'] = __('Too many attempts. Please try again later.');
@@ -195,8 +204,9 @@ if ($step === 'verify') {
           <input class="form-control form-control-lg text-center mono mb-3" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus style="letter-spacing:.4em">
           <button class="btn btn-primary btn-lg w-100"><i class="bi bi-shield-check"></i> <?= e(__('Verify and start trial')) ?></button>
         </form>
-        <form method="post" action="<?= e(base_url('signup.php?step=verify')) ?>" class="text-center mt-3"><?= Csrf::field() ?><input type="hidden" name="op" value="resend">
-          <button class="btn btn-link btn-sm" id="resendBtn" data-wait="<?= (int) $wait ?>"<?= $wait > 0 ? ' disabled' : '' ?>><?= e(__('Send a new code')) ?><span id="resendWait"><?= $wait > 0 ? ' (' . (int) $wait . ' s)' : '' ?></span></button></form>
+        <form method="post" action="<?= e(base_url('signup.php?step=verify')) ?>" class="mt-3 border rounded p-2"><?= Csrf::field() ?><input type="hidden" name="op" value="resend">
+          <?= Captcha::field('otp') ?>
+          <button class="btn btn-outline-secondary btn-sm" id="resendBtn" data-wait="<?= (int) $wait ?>"<?= $wait > 0 ? ' disabled' : '' ?>><?= e(__('Send a new code')) ?><span id="resendWait"><?= $wait > 0 ? ' (' . (int) $wait . ' s)' : '' ?></span></button></form>
         <script>
         (function () {
           var b = document.getElementById('resendBtn'), w = document.getElementById('resendWait'), n = parseInt(b.getAttribute('data-wait'), 10) || 0;
@@ -210,7 +220,7 @@ if ($step === 'verify') {
 }
 
 // ------------------------------------------------------------------ form
-$captcha = Signup::setting('signup_captcha') === '1' ? Signup::captchaQuestion() : null;
+$captcha = !Captcha::enabled() && Signup::setting('signup_captcha') === '1' ? Signup::captchaQuestion() : null;
 $terms = Signup::setting('signup_terms');
 $days = Signup::freeDays();
 $promo = Signup::promoHeadline();
@@ -247,7 +257,9 @@ signup_page(__('Start your :n-day free trial', ['n' => $days]), static function 
         <select class="form-select" id="language" name="language">
           <?php foreach (I18n::LANGUAGES as $code => $name): ?><option value="<?= e($code) ?>"<?= (($old['language'] ?? $lang) === $code) ? ' selected' : '' ?>><?= e($name) ?></option><?php endforeach; ?>
         </select></div>
-      <?php if ($captcha !== null): ?>
+      <?php if (Captcha::enabled()): ?>
+      <div class="col-sm-8"><?= Captcha::field('signup') ?><?= $err('captcha') ?></div>
+      <?php elseif ($captcha !== null): ?>
       <div class="col-sm-6"><label class="form-label" for="captcha"><?= e(__('Spam check: what is :q?', ['q' => $captcha])) ?> *</label>
         <input class="form-control<?= $cls('captcha') ?>" id="captcha" name="captcha" inputmode="numeric" maxlength="3" required autocomplete="off"><?= $err('captcha') ?></div>
       <?php endif; ?>

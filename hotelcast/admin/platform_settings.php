@@ -20,6 +20,7 @@ $tabs['email'] = [__('Email (SMTP)'), 'bi-envelope-at'];
 $tabs['notify'] = [__('Notifications'), 'bi-bell'];
 $tabs['features'] = [__('Features'), 'bi-toggles'];
 $tabs['data_feeds'] = [__('Data feeds'), 'bi-broadcast'];
+$tabs['security'] = [__('Security'), 'bi-shield-check'];
 $tabs['admins'] = [__('Platform admins'), 'bi-shield-lock'];
 $tabs['license'] = [__('License'), 'bi-key'];
 $tab = isset($tabs[$_GET['tab'] ?? $_POST['tab'] ?? '']) ? (string) ($_GET['tab'] ?? $_POST['tab']) : 'branding';
@@ -60,6 +61,11 @@ if (is_post()) {
                     Settings::bumpContentVersion();
                 });
             }
+            break;
+
+        case 'security':
+            // 2.10.7 captcha against bots on log in, registration, forgot password and code (OTP) pages (core/Captcha.php).
+            Settings::setPlatform('captcha_enabled', !empty($_POST['captcha_enabled']) ? '1' : '0');
             break;
 
         case 'credit':
@@ -294,6 +300,25 @@ require __DIR__ . '/partials/header.php';
   <div class="col-12"><span class="form-label d-block"><?= e(__('Preview on the TV')) ?></span>
     <div class="p-2 rounded text-nowrap overflow-auto" style="background:#000;color:#FFD700;font-size:1.05rem" id="creditPreview"><?= e($crLine) ?></div></div>
   <div class="col-12"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(__('Save and update all TVs')) ?></button></div>
+</div></form>
+
+<?php elseif ($tab === 'security'): $capOn = (string) ($S['captcha_enabled'] ?? '1') !== '0'; ?>
+<form method="post" class="card" style="max-width:860px" id="securityForm"><div class="card-header"><i class="bi bi-shield-check"></i> <?= e(__('Captcha (bot protection)')) ?></div><div class="card-body row g-3">
+  <?= Csrf::field() ?><input type="hidden" name="op" value="security"><input type="hidden" name="tab" value="security">
+  <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="captcha_enabled" value="1" id="cap_on"<?= $capOn ? ' checked' : '' ?>>
+    <label class="form-check-label" for="cap_on"><strong><?= e(__('Ask for the security code (captcha)')) ?></strong></label></div></div>
+  <div class="col-12 small">
+    <p class="mb-1"><?= e(__('Asked on:')) ?></p>
+    <ul class="mb-2">
+      <li><?= e(__('Log in of customers (owners), platform admins and resellers — not for staff accounts of a customer')) ?></li>
+      <li><?= e(__('Forgot password')) ?></li>
+      <li><?= e(__('Free-trial registration and "send a new code" (OTP)')) ?></li>
+      <li><?= e(__('Advertiser portal: create account, log in, send a new code')) ?></li>
+    </ul>
+    <p class="text-muted mb-0"><?= e(__('Made on this server (no outside service). Each picture works once and for 10 minutes. Every form also has a hidden trap field for bots. Wrong passwords still lock an account after 5 tries and too many tries from one network are blocked.')) ?></p>
+  </div>
+  <?php if (Captcha::mode() === 'image'): ?><div class="col-12"><span class="form-label d-block"><?= e(__('Example')) ?></span><img src="data:image/png;base64,<?= base64_encode(Captcha::png('K7MP3')) ?>" alt="" class="rounded border" width="170" height="56"></div><?php endif; ?>
+  <div class="col-12"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(__('Save')) ?></button></div>
 </div></form>
 
 <?php elseif ($tab === 'billing'): ?>

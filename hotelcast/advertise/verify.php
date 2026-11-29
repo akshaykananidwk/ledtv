@@ -15,7 +15,9 @@ if ($adv['status'] !== 'unverified') {
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $back = MarketplacePortal::url('verify.php');
     if (($_POST['op'] ?? '') === 'resend') {
-        if (RateLimiter::hit('mkt_otp_resend:' . $adv['id'], 3, 3600) > 0) {
+        if (Captcha::honeypotTripped() || !Captcha::verify('adv_otp', $_POST['captcha'] ?? null)) {
+            MarketplacePortal::flash('danger', __('The security code is wrong. Please type the characters of the new picture.')); // 2.10.7
+        } elseif (RateLimiter::hit('mkt_otp_resend:' . $adv['id'], 3, 3600) > 0) {
             MarketplacePortal::flash('danger', __('Too many attempts. Please wait a few minutes.'));
         } else {
             Marketplace::sendOtp((int) $adv['id']);
@@ -42,8 +44,9 @@ MarketplacePortal::header(__('Confirm your email'));
     <input class="form-control form-control-lg text-center mkt-otp" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required aria-label="<?= e(__('Code')) ?>">
     <button class="btn btn-primary btn-lg"><?= e(__('Confirm')) ?></button>
   </form>
-  <form method="post" class="text-center mt-3"><?= Csrf::field() ?><input type="hidden" name="op" value="resend">
-    <button class="btn btn-link"><?= e(__('Send a new code')) ?></button></form>
+  <form method="post" class="card card-body gap-2 mt-3"><?= Csrf::field() ?><input type="hidden" name="op" value="resend">
+    <?= Captcha::field('adv_otp', MarketplacePortal::url('captcha.php')) ?>
+    <button class="btn btn-outline-primary"><?= e(__('Send a new code')) ?></button></form>
 </div>
 <?php
 MarketplacePortal::footer();

@@ -1,0 +1,34 @@
+# Captcha — bot protection (2.10.7)
+
+`core/Captcha.php`, pictures `captcha.php` (admin / sign-up session) and `advertise/captcha.php` (advertiser portal
+session), button script `assets/js/captcha.js`, setting Super Admin → Platform settings → **Security**
+(`captcha_enabled`, default on).
+
+## Where it is asked
+
+| Page | Captcha | Notes |
+|---|---|---|
+| `admin/login.php` | owners of a customer (`super_admin`), platform admins, resellers / chain admins, unknown names | **not** for staff accounts of a customer (staff, reception, manager, custom roles) — the field says "Staff accounts can leave this empty". Checked before the password, so a wrong captcha never counts as a password try |
+| `admin/forgot_password.php` | always | the reset e-mail is only sent after the captcha |
+| `signup.php` (free trial) | always | replaces the optional math question while the captcha is on |
+| `signup.php` "Send a new code" (OTP) | always | the first code is sent by the registration form (which has the captcha) |
+| `advertise/signup.php`, `advertise/login.php`, `advertise/verify.php` "Send a new code" | always | |
+
+`admin/reset_password.php` needs the secret link from the e-mail and has no captcha.
+
+## How it works
+
+* 5 characters (no 0/O, 1/I/L) drawn with GD: scaled and rotated glyphs, arcs, lines and dots; 170×56 PNG, never
+  cached. Without GD a small sum ("How much is 4 + 7?") is used instead.
+* The answer is kept in the visitor's session per form, hashed with a random salt, valid 10 minutes, **single use**:
+  every check, right or wrong, needs a new picture. Upper / lower case and spaces do not matter. "↻" loads a new
+  picture.
+* Every form also has a hidden honeypot field (`hc_website`): a bot that fills it is refused.
+* At most 120 pictures per 10 minutes per IP.
+* Existing protection stays: CSRF tokens on every form, account lock after 5 wrong passwords (15 minutes), at most 20
+  failed log-ins per 15 minutes per network, sign-up / OTP rate limits, neutral "forgot password" answers.
+
+## Tests
+
+`tests/Integration/Apps/CaptchaTest.php`. In a test sandbox the captcha is off unless the config sets
+`captcha_test` (a fixed answer), so other tests are not affected.

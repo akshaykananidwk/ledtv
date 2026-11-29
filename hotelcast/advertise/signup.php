@@ -12,7 +12,9 @@ $in = ['business_name' => '', 'contact_name' => '', 'mobile' => '', 'email' => '
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && Marketplace::enabled()) {
     MarketplacePortal::throttle('signup', 5, 3600, MarketplacePortal::url('signup.php'));
     $in = array_intersect_key($_POST, $in) + $in;
-    if (empty($_POST['accept'])) {
+    if (Captcha::honeypotTripped() || !Captcha::verify('adv_signup', $_POST['captcha'] ?? null)) {
+        MarketplacePortal::flash('danger', __('The security code is wrong. Please type the characters of the new picture.')); // 2.10.7
+    } elseif (empty($_POST['accept'])) {
         MarketplacePortal::flash('danger', __('Please accept the ad rules.'));
     } else {
         [$data, $errors] = Marketplace::validateSignup($_POST);
@@ -58,6 +60,7 @@ MarketplacePortal::header(__('Create account'));
     <details class="small"><summary><?= e(__('Ad rules')) ?></summary><div class="mkt-rules mt-2"><?= nl2br(e(Marketplace::setting('platform_mkt_rules'))) ?></div></details>
     <div class="form-check"><input class="form-check-input" type="checkbox" name="accept" value="1" id="s_acc" required>
       <label class="form-check-label" for="s_acc"><?= e(__('I accept the ad rules.')) ?></label></div>
+    <?= Captcha::field('adv_signup', MarketplacePortal::url('captcha.php')) ?>
     <button class="btn btn-primary btn-lg"><?= e(__('Create account')) ?></button>
   </form>
   <?php endif; ?>

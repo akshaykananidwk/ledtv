@@ -32,6 +32,14 @@ screen-wise schedule karo, emergency message moklo, TV reboot/update karo.*
 | Android TV app | [`android/`](android) | Kotlin, ExoPlayer 2.19, Retrofit, OkHttp, Glide, WorkManager — min SDK 21, target 34 |
 | Documentation | [`docs/`](docs) | Install guide, TV setup, admin guide, API, developer guide (tenancy + extension points), security, test report |
 
+## What's new in 2.10.7 — captcha against bots
+
+| Change | Detail |
+|---|---|
+| **Captcha (picture code)** | Made on the server (no outside service): log in of owners / platform admins / resellers (not for customer staff accounts), forgot password, free-trial registration, "send a new code" (OTP), advertiser sign-up / log in / new code. Single use, 10 minutes, ↻ for a new picture |
+| **Hidden bot trap** | Every one of these forms has a hidden honeypot field; bots that fill it are refused |
+| **On / off** | Super Admin → Platform settings → Security (default on). See `docs/modules/captcha.md` |
+
 ## What's new in 2.10.6 — AK Earn test event
 
 | Change | Detail |
