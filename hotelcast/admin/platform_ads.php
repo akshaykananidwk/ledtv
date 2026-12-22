@@ -71,9 +71,9 @@ require __DIR__ . '/partials/header.php';
           <tr><td><?= e(__('TV app download click')) ?></td><td class="mono">tv_app_download</td><td class="mono">TvAppDownload</td><td>—</td></tr>
           <tr><td><?= e(__('WhatsApp button click')) ?></td><td class="mono">whatsapp_click</td><td class="mono">Contact</td><td>—</td></tr>
           <tr><td><?= e(__('Call button click')) ?></td><td class="mono">call_click</td><td class="mono">Contact</td><td>—</td></tr>
-          <tr><td><?= e(__('Plan payment (invoice marked paid, from the server, once per invoice number, value in INR)')) ?></td><td class="mono">purchase<?= in_array('ga4', $server, true) ? '' : ' <span class="badge text-bg-secondary">' . e(__('needs API secret')) . '</span>' ?></td><td class="mono">Purchase<?= in_array('meta', $server, true) ? '' : ' <span class="badge text-bg-secondary">' . e(__('needs token')) . '</span>' ?></td><td><?= e(__('import from GA4')) ?></td></tr>
+          <tr><td><?= e(__('Plan payment (invoice marked paid, from the server, once per invoice number, value in INR before GST)')) ?></td><td class="mono">purchase<?= in_array('ga4', $server, true) ? '' : ' <span class="badge text-bg-secondary">' . e(__('needs API secret')) . '</span>' ?></td><td class="mono">Purchase<?= in_array('meta', $server, true) ? '' : ' <span class="badge text-bg-secondary">' . e(__('needs token')) . '</span>' ?></td><td><?= e(__('import from GA4')) ?></td></tr>
         </tbody></table></div>
-      <div class="card-body small text-muted border-top"><?= e(__('Browser events are sent only after the visitor clicks "Accept all" in the cookie banner. Plan payments carry only the invoice number, amount and plan; Meta gets them only for customers who accepted cookies at sign-up.')) ?></div>
+      <div class="card-body small text-muted border-top"><?= e(__('Browser events are sent only after the visitor clicks "Accept all" in the cookie banner. Plan payments are sent only for customers who accepted cookies at sign-up, and carry only the invoice number, the amount before GST and the plan.')) ?></div>
     </div>
     <?php $rows = AdTracking::recent(20); if ($rows): ?>
     <div class="card mt-3"><div class="card-header d-flex align-items-center"><span><i class="bi bi-clock-history"></i> <?= e(__('Plan payments sent')) ?></span>

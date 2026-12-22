@@ -12,7 +12,6 @@ return [
     'Ad source (at sign-up)' => 'विज्ञापन का स्रोत (साइन-अप के समय)',
     'Ad tracking' => 'विज्ञापन ट्रैकिंग',
     'Ad tracking settings saved.' => 'विज्ञापन ट्रैकिंग सेटिंग्स सहेजी गईं.',
-    'Browser events are sent only after the visitor clicks "Accept all" in the cookie banner. Plan payments carry only the invoice number, amount and plan; Meta gets them only for customers who accepted cookies at sign-up.' => 'विज़िटर कुकी बैनर में "सभी स्वीकार करें" दबाए उसके बाद ही ब्राउज़र इवेंट भेजे जाते हैं. प्लान पेमेंट में केवल इनवॉइस नंबर, राशि और प्लान जाता है; Meta को यह केवल उन ग्राहकों के लिए मिलता है जिन्होंने साइन-अप के समय कुकीज़ स्वीकार की थीं.',
     'Call button click' => 'कॉल बटन क्लिक',
     'Conversion ID' => 'Conversion ID',
     'Conversion label' => 'Conversion label',
@@ -32,7 +31,6 @@ return [
     'Off (default): no personal data is sent. AK Earn then gets no "lead" event (it needs a mobile), and partners are credited through the partner code saved at sign-up. On: lead events are sent, and AK Earn can also match orders to leads that a salesman added by mobile number.' => 'बंद (डिफ़ॉल्ट): कोई निजी जानकारी नहीं भेजी जाती. तब AK Earn को "lead" इवेंट नहीं मिलता (उसे मोबाइल चाहिए), और पार्टनर को साइन-अप के समय सहेजे गए पार्टनर कोड से क्रेडिट मिलता है. चालू: lead इवेंट भेजे जाते हैं, और सेल्समैन द्वारा मोबाइल नंबर से जोड़ी गई lead से AK Earn ऑर्डर मिला सकता है.',
     'Only necessary' => 'केवल ज़रूरी',
     'Pixel ID' => 'Pixel ID',
-    'Plan payment (invoice marked paid, from the server, once per invoice number, value in INR)' => 'प्लान पेमेंट (इनवॉइस paid करने पर, सर्वर से, हर इनवॉइस नंबर के लिए एक बार, राशि INR में)',
     'Plan payments sent' => 'भेजे गए प्लान पेमेंट',
     'Registration (sign-up form accepted)' => 'रजिस्ट्रेशन (साइन-अप फ़ॉर्म स्वीकार हुआ)',
     'Remove the saved secret' => 'सहेजा गया secret हटाएँ',
@@ -53,4 +51,6 @@ return [
     'needs API secret' => 'API secret चाहिए',
     'needs token' => 'token चाहिए',
     'off: needs the mobile' => 'बंद: मोबाइल चाहिए',
+    'Plan payment (invoice marked paid, from the server, once per invoice number, value in INR before GST)' => 'प्लान पेमेंट (इनवॉइस paid करने पर, सर्वर से, हर इनवॉइस नंबर के लिए एक बार, GST से पहले की राशि INR में)',
+    'Browser events are sent only after the visitor clicks "Accept all" in the cookie banner. Plan payments are sent only for customers who accepted cookies at sign-up, and carry only the invoice number, the amount before GST and the plan.' => 'विज़िटर कुकी बैनर में "सभी स्वीकार करें" दबाए उसके बाद ही ब्राउज़र इवेंट भेजे जाते हैं. प्लान पेमेंट केवल उन ग्राहकों के लिए भेजे जाते हैं जिन्होंने साइन-अप के समय कुकीज़ स्वीकार की थीं, और उनमें केवल इनवॉइस नंबर, GST से पहले की राशि और प्लान जाता है.',
 ];

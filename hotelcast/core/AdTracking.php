@@ -15,13 +15,13 @@ declare(strict_types=1);
  *   call_click       click on a tel: link                                                    GA4 call_click · Meta Contact
  *
  * Server (there is no online payment): when the Super Admin marks an invoice paid, a "purchase" with the invoice
- * total in INR goes to GA4 (Measurement Protocol: Measurement ID + API secret) and, when a Conversions API token
+ * amount before GST in INR goes to GA4 (Measurement Protocol: Measurement ID + API secret) and, when a Conversions API token
  * is saved, to Meta. One row per invoice number and platform in ad_conversions = sent at most once, also when the
  * invoice is marked unpaid and paid again. Failed sends are retried by AdTrackingTask.
  *
  * Never sent: names, phone numbers, e-mail addresses, guest data, the hotel's name. Only pseudonymous ids
- * (GA client id, Meta _fbp / _fbc, a hash of the customer number) — and those only when the customer accepted
- * cookies at sign-up.
+ * (GA client id, Meta _fbp / _fbc, a hash of the customer number). The purchase is sent only for customers who
+ * accepted cookies at sign-up; for the others nothing is sent.
  *
  * Where a visitor came from (utm_source, utm_medium, utm_campaign, gclid, fbclid) is kept in a first-party
  * cookie (hc_src, last click wins, 90 days), saved on the sign-up, copied to the customer and to each invoice.
@@ -415,14 +415,14 @@ final class AdTracking
                 return;
             }
             $inv = DB::one('SELECT * FROM invoices WHERE id = :id', ['id' => $invoiceId]);
-            if (!$inv || $inv['status'] !== 'paid' || (float) $inv['total'] <= 0 || strtoupper((string) $inv['currency']) !== 'INR') {
+            if (!$inv || $inv['status'] !== 'paid' || (float) $inv['amount'] <= 0 || strtoupper((string) $inv['currency']) !== 'INR') {
                 return;
             }
             foreach ($channels as $ch) {
                 DB::query(
                     'INSERT IGNORE INTO ad_conversions (event, ref, channel, hotel_id, value, currency, status, created_at)
                      VALUES (\'purchase\', :r, :c, :h, :v, \'INR\', \'pending\', :n)',
-                    ['r' => (string) $inv['number'], 'c' => $ch, 'h' => $inv['hotel_id'] ?: null, 'v' => round((float) $inv['total'], 2), 'n' => now()]
+                    ['r' => (string) $inv['number'], 'c' => $ch, 'h' => $inv['hotel_id'] ?: null, 'v' => round((float) $inv['amount'], 2), 'n' => now()]
                 );
                 $row = DB::one("SELECT * FROM ad_conversions WHERE event = 'purchase' AND ref = :r AND channel = :c", ['r' => (string) $inv['number'], 'c' => $ch]);
                 if ($row && in_array($row['status'], ['pending', 'failed'], true)) {
@@ -463,7 +463,7 @@ final class AdTracking
         }
         $payload = self::purchasePayload((string) $row['channel'], $inv);
         if ($payload === null) {
-            DB::update('ad_conversions', ['status' => 'skipped', 'last_error' => 'no consent: Meta needs a browser id'], 'id = :id', ['id' => $row['id']]);
+            DB::update('ad_conversions', ['status' => 'skipped', 'last_error' => 'customer did not accept cookies: not sent'], 'id = :id', ['id' => $row['id']]);
             return false;
         }
         [$url, $body] = $payload;
@@ -501,25 +501,27 @@ final class AdTracking
         $hid = (int) ($inv['hotel_id'] ?? 0);
         $client = $hid ? json_decode((string) DB::value('SELECT ad_client FROM hotels WHERE id = :id', ['id' => $hid]), true) : null;
         $client = is_array($client) ? $client : [];
-        $consent = !empty($client['consent']);
-        $value = round((float) $inv['total'], 2);
+        // 2.10.9: only for customers who accepted cookies at sign-up; otherwise nothing is sent (row = skipped).
+        if (empty($client['consent'])) {
+            return null;
+        }
+        // Value before GST (invoice amount without tax), like the other akdwk.in sites.
+        $value = round((float) $inv['amount'], 2);
         $paidAt = (int) strtotime((string) ($inv['paid_at'] ?? 'now')) ?: time();
         $planCode = AkEarn::planCode(($pid = DB::value('SELECT id FROM plans WHERE name = :n', ['n' => (string) $inv['plan_name']])) ? (int) $pid : null) ?? 'service';
         if ($channel === 'ga4') {
-            $cid = $consent && ($client['ga_cid'] ?? '') !== '' ? (string) $client['ga_cid']
-                : 'hc.' . hexdec(substr(self::customerKey($hid), 0, 12)); // no browser id: an anonymous id per customer
+            $cid = ($client['ga_cid'] ?? '') !== '' ? (string) $client['ga_cid']
+                : 'hc.' . hexdec(substr(self::customerKey($hid), 0, 12)); // accepted, but no GA cookie yet: a pseudonymous id per customer
             $body = [
                 'client_id' => $cid,
                 // GA4 only accepts timestamps up to 72 hours back.
                 'timestamp_micros' => (string) (max($paidAt, time() - 71 * 3600) * 1000000),
-                'non_personalized_ads' => !$consent,
                 'events' => [[
                     'name' => 'purchase',
                     'params' => [
                         'transaction_id' => (string) $inv['number'],
                         'value' => $value,
                         'currency' => 'INR',
-                        'tax' => round((float) $inv['tax'], 2),
                         'items' => [[
                             'item_id' => $planCode, 'item_name' => (string) ($inv['plan_name'] ?: 'TV management service'),
                             'price' => round((float) $inv['unit_price'], 2), 'quantity' => max(1, (int) $inv['tv_count']),
@@ -531,9 +533,6 @@ final class AdTracking
             return [self::GA4_URL . '?measurement_id=' . rawurlencode($c['ga4_id']) . '&api_secret=' . rawurlencode($c['ga4_secret']), $body];
         }
         if ($channel === 'meta') {
-            if (!$consent) {
-                return null;
-            }
             $user = ['external_id' => [self::customerKey($hid)]];
             foreach (['fbp', 'fbc'] as $k) {
                 if (($client[$k] ?? '') !== '') {

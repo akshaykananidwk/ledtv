@@ -38,7 +38,7 @@ screen-wise schedule karo, emergency message moklo, TV reboot/update karo.*
 |---|---|
 | **Ad tracking** | Super Admin → Ad tracking: GA4 Measurement ID + API secret, Meta Pixel ID (+ optional Conversions API token), Google Ads ID + label. Each one is off while empty |
 | **Cookie consent** | Google / Meta scripts load on the public pages only after "Accept all" (banner in 3 languages, "Cookie settings" link in the footer) |
-| **Events** | Registration, TV app download click, WhatsApp click, call click (browser); plan payment from the server when an invoice is marked paid: once per invoice number, value in INR, retried when it fails |
+| **Events** | Registration, TV app download click, WhatsApp click, call click (browser); plan payment from the server when an invoice is marked paid: only for customers who accepted cookies, once per invoice number, value in INR before GST, retried when it fails |
 | **Ad source** | utm_source / utm_medium / utm_campaign / gclid / fbclid saved at sign-up, copied to the customer and every invoice, shown to the Super Admin |
 | **No personal data** | No name, phone, e-mail or guest data in any event. AK Earn too, by default: a switch on the AK Earn page brings the old behaviour back |
 | **AK Earn** | The TV app download is no longer sent as a "visit" (it inflated partner visits). See `docs/modules/ad_tracking.md` for the event type AK Earn needs |

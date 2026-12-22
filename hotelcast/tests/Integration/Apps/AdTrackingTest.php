@@ -295,19 +295,20 @@ final class AdTrackingTest extends TestCase
 
         $this->assertSame('https://www.google-analytics.com/mp/collect?measurement_id=G-TEST12345&api_secret=' . self::GA4_SECRET, $ga['url']);
         $this->assertSame('111.222', $ga['json']['client_id']);
-        $this->assertFalse($ga['json']['non_personalized_ads']);
         $ev = $ga['json']['events'][0];
         $this->assertSame('purchase', $ev['name']);
         $this->assertSame($inv['number'], $ev['params']['transaction_id']);
-        $this->assertEquals(350.46, $ev['params']['value']); // 3 × 99 + 18 % tax, INR
+        $this->assertEquals(297, $ev['params']['value']); // 3 × 99 before GST (the invoice total is 350.46 with 18 %)
+        $this->assertEquals(350.46, (float) $inv['total']);
         $this->assertSame('INR', $ev['params']['currency']);
-        $this->assertEquals(53.46, $ev['params']['tax']);
+        $this->assertArrayNotHasKey('tax', $ev['params']);
         $this->assertSame(3, $ev['params']['items'][0]['quantity']);
 
         $this->assertSame('https://graph.facebook.com/123456789012345/events?access_token=' . self::META_TOKEN, $meta['url']);
         $d = $meta['json']['data'][0];
         $this->assertSame(['Purchase', 'purchase-' . $inv['number'], 'system_generated'], [$d['event_name'], $d['event_id'], $d['action_source']]);
-        $this->assertEquals(350.46, $d['custom_data']['value']);
+        $this->assertEquals(297, $d['custom_data']['value']);
+        $this->assertEquals(297, DB::value("SELECT value FROM ad_conversions WHERE channel = 'meta' AND ref = :r", ['r' => $inv['number']]));
         $this->assertSame('INR', $d['custom_data']['currency']);
         $this->assertSame('fb.1.1700000000000.333', $d['user_data']['fbp']);
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $d['user_data']['external_id'][0]);
@@ -348,17 +349,17 @@ final class AdTrackingTest extends TestCase
         $this->assertSame(['sent' => 0], (new AdTrackingTask())->run());
         $this->assertSame([], self::adCalls());
 
-        // Customer without cookie consent: GA4 gets an anonymous purchase, Meta nothing.
-        $h2 = self::hotel('No Consent Hotel', ['consent' => 0]);
-        $i3 = Billing::createInvoice($h2, '2026-12-01', '2026-12-31', null, 1, 249.0);
-        self::$calls = [];
-        Billing::markPaid($i3, 'cash');
-        $calls = self::adCalls();
-        $this->assertCount(1, $calls);
-        $this->assertStringStartsWith(AdTracking::GA4_URL, $calls[0]['url']);
-        $this->assertStringStartsWith('hc.', $calls[0]['json']['client_id']);
-        $this->assertTrue($calls[0]['json']['non_personalized_ads']);
-        $this->assertSame('skipped', DB::value("SELECT status FROM ad_conversions WHERE channel = 'meta' AND ref = (SELECT number FROM invoices WHERE id = :id)", ['id' => $i3]));
+        // Customer who did not accept cookies (or whose consent is unknown, e.g. created by hand): nothing is sent
+        // to GA4 or Meta, now or later by the retry task.
+        foreach ([['No Consent Hotel', ['consent' => 0]], ['Manual Hotel', null]] as [$name, $client]) {
+            $h2 = self::hotel($name, $client);
+            $i3 = Billing::createInvoice($h2, '2026-12-01', '2026-12-31', null, 1, 249.0);
+            self::$calls = [];
+            Billing::markPaid($i3, 'cash');
+            (new AdTrackingTask())->run();
+            $this->assertSame([], self::adCalls(), $name);
+            $this->assertSame(['skipped', 'skipped'], array_column(DB::all('SELECT status FROM ad_conversions WHERE ref = (SELECT number FROM invoices WHERE id = :id) ORDER BY channel', ['id' => $i3]), 'status'), $name);
+        }
 
         // Not INR, or nothing to pay: nothing is sent.
         self::$calls = [];

@@ -55,7 +55,7 @@ Privacy settings in the tags:
 | TV app download | click on a link to `/app` | `tv_app_download` | `TvAppDownload` (custom) | — |
 | WhatsApp | click on a `wa.me` / `api.whatsapp.com` link | `whatsapp_click` | `Contact` (`content_name: whatsapp`) | — |
 | Call | click on a `tel:` link | `call_click` | `Contact` (`content_name: call`) | — |
-| Plan payment | Super Admin marks an invoice paid (server) | `purchase` | `Purchase` (needs the CAPI token) | import the GA4 `purchase` key event |
+| Plan payment | Super Admin marks an invoice paid (server); only customers who accepted cookies; value before GST | `purchase` | `Purchase` (needs the CAPI token) | import the GA4 `purchase` key event |
 
 **Google Ads and plan payments:** only one conversion label is configured. A paid invoice happens in the admin's browser, not the customer's, so Google Ads cannot get it from a browser tag. Sending it from the server would need the Google Ads API (OAuth developer token).
 
@@ -65,22 +65,22 @@ The recommended way: link GA4 and Google Ads, then import the GA4 `purchase` key
 
 There is no online payment. When the Super Admin marks an invoice paid (`Billing::markPaid`), `AdTracking::invoicePaid()` sends a purchase.
 
+**Only for customers who accepted cookies at sign-up.** For the others nothing is sent to GA4 or Meta, and the row is marked `skipped`. "The others" means those who chose "Only necessary", never answered, or were created by hand in admin. The retry task never sends a skipped row.
+
 **What is sent:**
 
-- `value` = invoice total in INR (non-INR or zero invoices are skipped), `tax`, `currency: INR`;
+- `value` = invoice amount **before GST** in INR, `currency: INR`, the same as on the other akdwk.in sites. No tax field. Non-INR invoices and zero amounts are skipped;
 - `transaction_id` / `order_id` = invoice number;
 - plan code, TV count, unit price.
 
 **GA4** (Measurement Protocol `www.google-analytics.com/mp/collect`):
 
-- `client_id` is the GA client id saved at sign-up when the customer accepted cookies.
-- Otherwise it is an anonymous id per customer, with `non_personalized_ads: true`.
+- `client_id` is the GA client id saved at sign-up.
+- If the customer accepted but no GA cookie existed yet, it is a pseudonymous id per customer.
 
 **Meta** (Conversions API `graph.facebook.com/<pixel>/events`, `action_source: system_generated`, `event_id: purchase-<invoice no>`):
 
-- It is sent only for customers who accepted cookies at sign-up.
 - `user_data` = `_fbp` / `_fbc` and `external_id` = a SHA-256 of a site secret plus the customer number. It is never the number itself.
-- Customers without consent get no Meta purchase; the row is marked `skipped`.
 
 **Once per invoice number.** Table `ad_conversions` has one row per (`purchase`, invoice number, platform), with a unique key.
 

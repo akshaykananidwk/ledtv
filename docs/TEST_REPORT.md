@@ -1,4 +1,10 @@
-# 2.10.9 — ad tracking, ad source, no personal data (2026-12-22, branch claude/ad-tracking-2.10.9, not released)
+# 2.10.9 — ad tracking, ad source, no personal data (2026-12-22, approved and merged into ccr-624d98d2-ta5fc7)
+
+- **Changes after the review:**
+  - The server-side purchase is sent to GA4 / Meta only for customers who accepted cookies at sign-up. Anyone else (declined, never answered, created by hand) gets nothing, and the retry task never sends those rows.
+  - The purchase value is the amount before GST (e.g. 3 × ₹99 = ₹297, not the ₹350.46 total), with no tax field.
+  - "Send customer name, mobile and e-mail to AK Earn" stays OFF.
+- `AdTrackingTest` was updated for both points and passes (6 tests, 198 assertions). Full PHP suite after these changes: **706 tests, 27,845 assertions, 0 failures** (2 skipped, as before).
 
 - Full PHP suite: **706 tests, 27,841 assertions, 1 failure**, not caused by this change.
   - The failure: `ContentAppsTest::testEventWelcomeProgrammeHighlightAndFrames`. Its sample schedule is built from the current time and crossed midnight IST (suite at 23:5x). It passed when run again at 00:15.
