@@ -49,6 +49,7 @@ $phone = Landing::phoneLinks($brand['support_phone']);
 $email = filter_var($brand['support_email'], FILTER_VALIDATE_EMAIL) ? $brand['support_email'] : '';
 $hasContact = $phone['tel'] || $email !== '';
 $canonical = Audiences::url($slug, $lang);
+$waUrl = Landing::whatsappUrl($brand['support_phone'], __($aud['name']), $canonical, $product); // 2.10.10
 $home = base_url($lang === 'en' ? '' : '?lang=' . $lang);
 $dashboardUrl = admin_url('');
 $loginUrl = admin_url('login.php');
@@ -179,6 +180,7 @@ $langUrl = static fn (string $code): string => Audiences::url($slug, $code);
       <h1 id="hero-title"><?= e(__($aud['h1'])) ?></h1>
       <p class="lead"><?= e(__($aud['lead'])) ?></p>
       <div class="cta-row"><?php $cta(' btn-lg'); ?></div>
+      <?php if ($waUrl): ?><div class="cta-row wa-row"><?= Landing::whatsappButton($waUrl, 'btn btn-wa btn-lg', 'waHero') ?></div><?php endif; ?>
       <?php if ($signup && !$loggedIn): ?>
         <p class="note"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> <?= e(__(':days-day free trial · no payment details needed', ['days' => $trialDays])) ?></p>
       <?php endif; ?>
@@ -277,6 +279,7 @@ $langUrl = static fn (string $code): string => Audiences::url($slug, $code);
     <h2 id="final-title"><?= e(__('Ready to bring your screens to life?')) ?></h2>
     <p><?= e(__('Set up your first TV in 5 minutes. Change what it shows from anywhere, any time.')) ?></p>
     <div class="cta-row center"><?php $cta(' btn-lg'); ?></div>
+    <?php if ($waUrl): ?><div class="cta-row center wa-row"><?= Landing::whatsappButton($waUrl, 'btn btn-wa btn-lg', 'waFinal') ?></div><?php endif; ?>
     <?php if ($hasContact): ?>
       <p class="contact-row center">
         <?php if ($phone['whatsapp']): ?><a class="chip chip-wa" href="<?= e($phone['whatsapp']) ?>" rel="noopener" target="_blank"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a><?php endif; ?>

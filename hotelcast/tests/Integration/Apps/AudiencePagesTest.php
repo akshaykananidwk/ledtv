@@ -235,4 +235,67 @@ final class AudiencePagesTest extends TestCase
             }
         }
     }
+
+    /**
+     * 2.10.10 WhatsApp button on the home page, the /for/ pages and the sign-up form, in 3 languages, to the support
+     * number saved in admin (also without "+"), with a ready message naming the page. Inline, never floating.
+     */
+    public function testWhatsAppButtonWithPageMessage(): void
+    {
+        $this->assertSame('917016034943', Landing::whatsappNumber('917016034943'));
+        $this->assertSame('917016034943', Landing::whatsappNumber('+91 70160 34943'));
+        $this->assertSame('917016034943', Landing::whatsappNumber('70160 34943'));
+        $this->assertSame('917016034943', Landing::whatsappNumber('070160 34943'));
+        $this->assertSame('14155550123', Landing::whatsappNumber('+1 415 555 0123'));
+        $this->assertNull(Landing::whatsappNumber('0288 2234567'), 'landline');
+        $this->assertNull(Landing::whatsappNumber(''));
+
+        $prev = (string) Settings::platform('platform_support_phone', '');
+        Settings::setPlatform('signup_enabled', '1');
+        Settings::setPlatform('platform_support_phone', '917016034943'); // as saved on the live site
+        Settings::flush();
+        Cache::clear();
+        $pages = [
+            '' => ['en' => 'Home', 'gu' => 'હોમ', 'hi' => 'होम'],
+            'for/temples' => ['en' => 'Temples & religious places', 'gu' => __('Temples & religious places'), 'hi' => null],
+            'signup.php' => ['en' => 'Free trial sign-up', 'gu' => 'ફ્રી ટ્રાયલ રજીસ્ટ્રેશન', 'hi' => 'फ़्री ट्रायल रजिस्ट्रेशन'],
+        ];
+        $hello = ['en' => 'Hello! I came from the', 'gu' => 'નમસ્તે! હું તમારી વેબસાઇટના', 'hi' => 'नमस्ते! मैं आपकी वेबसाइट के'];
+        $label = ['en' => 'Chat on WhatsApp', 'gu' => 'WhatsApp પર વાત કરો', 'hi' => 'WhatsApp पर बात करें'];
+        foreach ($pages as $path => $names) {
+            foreach (['en', 'gu', 'hi'] as $lang) {
+                $url = $path . ($lang !== 'en' ? '?lang=' . $lang : '');
+                [$st, $html] = self::get($url);
+                $this->assertSame(200, $st, $url);
+                $this->assertSame(1, preg_match_all('#<a class="btn btn-(wa btn-lg|success)" id="(waHero|waSignup)" href="https://wa\.me/917016034943\?text=([^"]+)" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> ([^<]+)</a>#u', $html, $m), $url);
+                $text = rawurldecode(html_entity_decode($m[3][0]));
+                $this->assertStringStartsWith($hello[$lang], $text, $url);
+                if ($names[$lang] !== null) {
+                    $this->assertStringContainsString('"' . ($lang === 'gu' && $path === 'for/temples' ? 'મંદિર અને ધાર્મિક સ્થળો' : $names[$lang]) . '"', $text, $url);
+                }
+                $this->assertStringContainsString(self::$url . $path, $text, 'the page URL is in the message');
+                $this->assertSame($label[$lang], trim($m[4][0]), $url);
+                $this->assertStringNotContainsString('wa-float', $html, 'no floating button');
+            }
+        }
+        $css = (string) file_get_contents(HC_ROOT . '/assets/landing/landing.css');
+        $this->assertStringNotContainsString('fixed', substr($css, (int) strpos($css, '2.10.10 WhatsApp button')), 'inline, never fixed over other content');
+        // Home and /for/ pages also have it in the closing call to action.
+        $this->assertStringContainsString('id="waFinal"', self::get('')[1]);
+        $this->assertStringContainsString('id="waFinal"', self::get('for/clinics')[1]);
+        // On the sign-up form it comes after the "Start free trial" button, outside the form.
+        $html = self::get('signup.php')[1];
+        $this->assertGreaterThan(strpos($html, '</form>'), strpos($html, 'id="waSignup"'));
+
+        // No usable number: no button.
+        Settings::setPlatform('platform_support_phone', '0288 2234567');
+        Settings::flush();
+        Cache::clear();
+        foreach (array_keys($pages) as $path) {
+            $this->assertStringNotContainsString('wa.me', self::get($path)[1], $path);
+        }
+        Settings::setPlatform('platform_support_phone', $prev);
+        Settings::flush();
+        Cache::clear();
+    }
 }

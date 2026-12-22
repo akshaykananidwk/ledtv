@@ -32,6 +32,7 @@ $email = filter_var($brand['support_email'], FILTER_VALIDATE_EMAIL) ? $brand['su
 $hasContact = $phone['tel'] || $email !== '';
 $nonce = base64_encode(random_bytes(16));
 $canonical = base_url($lang === 'en' ? '' : '?lang=' . $lang);
+$waUrl = Landing::whatsappUrl($brand['support_phone'], __('Home'), $canonical, $product); // 2.10.10
 $dashboardUrl = admin_url('');
 $loginUrl = admin_url('login.php');
 $signupUrl = base_url('signup.php' . ($lang !== 'en' ? '?lang=' . $lang : ''));
@@ -166,6 +167,7 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
       <h1 id="hero-title"><?= e(__('Every TV screen of your business — controlled from one place')) ?></h1>
       <p class="lead"><?= e(__(':product shows live darshan, menus, offers, token numbers, timetables and notices on all your TVs. Change everything from your phone or computer — one screen, one floor, or every screen at once.', ['product' => $product])) ?></p>
       <div class="cta-row"><?php $cta(' btn-lg'); ?></div>
+      <?php if ($waUrl): ?><div class="cta-row wa-row"><?= Landing::whatsappButton($waUrl, 'btn btn-wa btn-lg', 'waHero') ?></div><?php endif; ?>
       <?php if ($appRelease): ?>
         <p class="note"><a class="dl-link" href="#app"><i class="bi bi-android2" aria-hidden="true"></i> <?= e(__('Download the TV app')) ?></a></p>
       <?php endif; ?>
@@ -503,6 +505,7 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
     <h2 id="final-title"><?= e(__('Ready to bring your screens to life?')) ?></h2>
     <p><?= e(__('Set up your first TV in 5 minutes. Change what it shows from anywhere, any time.')) ?></p>
     <div class="cta-row center"><?php $cta(' btn-lg'); ?></div>
+    <?php if ($waUrl): ?><div class="cta-row center wa-row"><?= Landing::whatsappButton($waUrl, 'btn btn-wa btn-lg', 'waFinal') ?></div><?php endif; ?>
     <?php if ($hasContact): ?>
       <p class="contact-row center">
         <?php if ($phone['whatsapp']): ?><a class="chip chip-wa" href="<?= e($phone['whatsapp']) ?>" rel="noopener" target="_blank"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a><?php endif; ?>

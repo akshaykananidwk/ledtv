@@ -230,7 +230,9 @@ $promo = Signup::promoHeadline();
 $v = static fn (string $k) => e(is_scalar($old[$k] ?? null) ? (string) $old[$k] : '');
 $err = static fn (string $k) => isset($errors[$k]) ? '<div class="invalid-feedback d-block">' . e($errors[$k]) . '</div>' : '';
 $cls = static fn (string $k) => isset($errors[$k]) ? ' is-invalid' : '';
-signup_page(__('Start your :n-day free trial', ['n' => $days]), static function () use ($v, $err, $cls, $errors, $captcha, $terms, $old, $lang, $promo): void {
+// 2.10.10 WhatsApp button below the form (inline: never over the "Start free trial" button or the cookie banner).
+$waUrl = Landing::whatsappUrl($brand['support_phone'], __('Free trial sign-up'), base_url('signup.php' . ($lang !== 'en' ? '?lang=' . $lang : '')), $brand['product']);
+signup_page(__('Start your :n-day free trial', ['n' => $days]), static function () use ($v, $err, $cls, $errors, $captcha, $terms, $old, $lang, $promo, $waUrl): void {
     ?>
     <?php if ($promo !== ''): ?><div class="alert alert-warning text-center fw-semibold" id="promoBanner"><i class="bi bi-gift-fill"></i> <?= e($promo) ?></div><?php endif; ?>
     <p class="text-center text-muted small"><?= e(__('No payment details needed. Your account is ready in a minute, with sample screens and content.')) ?></p>
@@ -273,6 +275,10 @@ signup_page(__('Start your :n-day free trial', ['n' => $days]), static function 
       </div>
       <div class="col-12"><button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-rocket-takeoff"></i> <?= e(__('Start free trial')) ?></button></div>
     </form>
+    <?php if ($waUrl): ?>
+      <div class="text-center mt-4 pt-3 border-top" id="waHelp"><p class="small text-muted mb-2"><?= e(__('Questions before you start? Ask us on WhatsApp.')) ?></p>
+        <?= Landing::whatsappButton($waUrl, 'btn btn-success', 'waSignup') ?></div>
+    <?php endif; ?>
     <?php if (Demo::publicEnabled()): ?>
       <p class="text-center small mt-3 mb-0"><a href="<?= e(base_url('demo.php')) ?>"><i class="bi bi-easel"></i> <?= e(__('Not sure yet? Try the live demo first.')) ?></a></p>
     <?php endif; ?>

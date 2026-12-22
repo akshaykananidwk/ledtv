@@ -84,7 +84,10 @@
 
   // Banner
   var banner = null;
-  function hide() { if (banner) { banner.remove(); banner = null; } }
+  // 2.10.10 while the banner is open the page gets extra space at the bottom, so nothing (WhatsApp / sign-up
+  // buttons at the end of a page) stays hidden under it.
+  var padBefore = '';
+  function hide() { if (banner) { banner.remove(); banner = null; d.body.style.paddingBottom = padBefore; } }
   function show() {
     if (banner) return;
     banner = d.createElement('div');
@@ -99,6 +102,8 @@
     yes.addEventListener('click', function () { setConsent('all'); hide(); load(); });
     row.appendChild(no); row.appendChild(yes); banner.appendChild(row);
     d.body.appendChild(banner);
+    padBefore = d.body.style.paddingBottom;
+    d.body.style.paddingBottom = (banner.offsetHeight + 24) + 'px';
   }
   d.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-hc-consent-open]') : null;

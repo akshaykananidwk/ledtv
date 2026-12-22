@@ -356,3 +356,7 @@ p{margin:0 0 1rem}
 .aud-shot{position:relative}
 .aud-sample{position:absolute;top:-11px;right:18px;z-index:2;background:#fff;color:#111827;font-size:.78rem;font-weight:700;line-height:1;padding:6px 11px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap}
 .aud-shot-phone .aud-sample{right:auto;left:50%;transform:translateX(-50%)}
+/* 2.10.10 WhatsApp button (inline in the page, so it never covers the cookie banner or the sign-up button) */
+.btn-wa{background:#1a7f43;color:#fff;border-color:#1a7f43;box-shadow:0 8px 20px -8px rgba(26,127,67,.7)}
+.btn-wa:hover{background:#156b38;color:#fff}
+.wa-row{margin-top:0}

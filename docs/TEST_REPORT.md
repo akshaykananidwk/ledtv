@@ -1,3 +1,20 @@
+# 2.10.10 — WhatsApp button on the public pages (2026-12-23)
+
+- **PHP suite:** 707 tests, 27,933 assertions, 0 failures. That is +1 test: `AudiencePagesTest::testWhatsAppButtonWithPageMessage`. It checks:
+  - number formats;
+  - the button and its message on home, `/for/temples` and sign-up in en/gu/hi;
+  - the closing-section buttons;
+  - the button sits after the sign-up form and is not floating;
+  - no button for a landline.
+- **Phone-size browser check** (Chromium; iPhone 12, Pixel 5, iPhone SE; home in gu, `/for/temples` in hi, sign-up in en and gu — 12 runs):
+  - the button is visible in every run;
+  - it never overlaps the cookie banner or the Register / "Start free trial" button;
+  - it is not fixed or sticky.
+  - Clicking before consent sends nothing. After "Accept all", one click sends one GA4 `whatsapp_click` (`link_location` = the button id) and one Meta `Contact`.
+  - No JavaScript errors.
+  - The message text is correct in all three languages, with the page name and URL.
+- **Found and fixed during the check:** on a short phone page the open cookie banner could sit over the end of the page (the sign-up page's WhatsApp button). While the banner is open the page now gets bottom space equal to the banner's height, so everything can be scrolled above it.
+
 # 2.10.9 — ad tracking, ad source, no personal data (2026-12-22, approved and merged into ccr-624d98d2-ta5fc7)
 
 - **Changes after the review:**

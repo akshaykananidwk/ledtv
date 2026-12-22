@@ -32,6 +32,14 @@ screen-wise schedule karo, emergency message moklo, TV reboot/update karo.*
 | Android TV app | [`android/`](android) | Kotlin, ExoPlayer 2.19, Retrofit, OkHttp, Glide, WorkManager — min SDK 21, target 34 |
 | Documentation | [`docs/`](docs) | Install guide, TV setup, admin guide, API, developer guide (tenancy + extension points), security, test report |
 
+## What's new in 2.10.10 — WhatsApp button
+
+| Change | Detail |
+|---|---|
+| **WhatsApp button** | Home page (hero + closing section), every `/for/` page and the sign-up form, in English / ગુજરાતી / हिन्दी. Opens WhatsApp to the support number saved in admin (also when it is saved without "+", e.g. 91… or a 10-digit mobile), with a ready message naming the page and its link |
+| **Placement** | In the page, not floating: it never covers the cookie banner or the sign-up button. While the cookie banner is open the page gets extra space at the bottom so nothing stays hidden under it |
+| **Tracking** | `whatsapp_click` (GA4) / `Contact` (Meta), only after cookie consent. See `docs/modules/whatsapp_button.md` |
+
 ## What's new in 2.10.9 — ad tracking (GA4, Meta, Google Ads)
 
 | Change | Detail |

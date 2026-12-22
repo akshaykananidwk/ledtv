@@ -1,6 +1,6 @@
 <?php
 /**
- * Gujarati translations: ad tracking (2.10.9, docs/modules/ad_tracking.md).
+ * Gujarati translations: ad tracking (2.10.9, docs/modules/ad_tracking.md) and the WhatsApp button (2.10.10).
  * Merged automatically with lang/gu.php by I18n.
  */
 return [
@@ -53,4 +53,7 @@ return [
     'off: needs the mobile' => 'બંધ: મોબાઇલ જોઈએ',
     'Plan payment (invoice marked paid, from the server, once per invoice number, value in INR before GST)' => 'પ્લાન પેમેન્ટ (ઇન્વોઇસ paid કરો ત્યારે, સર્વર પરથી, દરેક ઇન્વોઇસ નંબર માટે એક વાર, GST વગરની રકમ INR માં)',
     'Browser events are sent only after the visitor clicks "Accept all" in the cookie banner. Plan payments are sent only for customers who accepted cookies at sign-up, and carry only the invoice number, the amount before GST and the plan.' => 'મુલાકાતી કૂકી બેનરમાં "બધી સ્વીકારો" દબાવે પછી જ બ્રાઉઝરના ઇવેન્ટ મોકલાય છે. પ્લાન પેમેન્ટ ફક્ત એવા ગ્રાહકો માટે મોકલાય છે જેમણે સાઇન-અપ વખતે કૂકીઝ સ્વીકારી હતી, અને તેમાં ફક્ત ઇન્વોઇસ નંબર, GST વગરની રકમ અને પ્લાન જાય છે.',
+    'Hello! I came from the ":page" page of your website (:url). Please tell me more about :product.' => 'નમસ્તે! હું તમારી વેબસાઇટના ":page" પેજ પરથી આવ્યો/આવી છું (:url). મને :product વિશે વધુ માહિતી આપશો.',
+    'Free trial sign-up' => 'ફ્રી ટ્રાયલ રજીસ્ટ્રેશન',
+    'Questions before you start? Ask us on WhatsApp.' => 'શરૂ કરતાં પહેલાં કોઈ સવાલ છે? અમને WhatsApp પર પૂછો.',
 ];

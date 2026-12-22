@@ -179,6 +179,50 @@ final class Landing
         return ['tel' => $tel, 'whatsapp' => $wa];
     }
 
+    /**
+     * 2.10.10 WhatsApp number (digits with country code) of the support phone, or null. Accepts "+91 …", "91…"
+     * (12 digits), a 10-digit Indian mobile and "0" + 10 digits; other numbers only in international format (+…).
+     */
+    public static function whatsappNumber(string $phone): ?string
+    {
+        $phone = trim($phone);
+        $d = (string) preg_replace('/\D+/', '', $phone);
+        if (str_starts_with($phone, '+')) {
+            return strlen($d) >= 10 && strlen($d) <= 15 ? $d : null;
+        }
+        if (strlen($d) === 12 && str_starts_with($d, '91') && preg_match('/^[6-9]/', substr($d, 2))) {
+            return $d;
+        }
+        if (strlen($d) === 11 && $d[0] === '0') {
+            $d = substr($d, 1);
+        }
+        return strlen($d) === 10 && preg_match('/^[6-9]/', $d) ? '91' . $d : null;
+    }
+
+    /**
+     * 2.10.10 wa.me link to the support number with a ready message naming the page the visitor came from
+     * (page name + its public URL; nothing about the visitor). Null when there is no usable number.
+     */
+    public static function whatsappUrl(string $phone, string $pageName, string $pageUrl, string $product): ?string
+    {
+        $n = self::whatsappNumber($phone);
+        if ($n === null) {
+            return null;
+        }
+        $text = __('Hello! I came from the ":page" page of your website (:url). Please tell me more about :product.', ['page' => $pageName, 'url' => $pageUrl, 'product' => $product]);
+        return 'https://wa.me/' . $n . '?text=' . rawurlencode($text);
+    }
+
+    /** 2.10.10 the WhatsApp button (inline, never floating). '' without a usable number. */
+    public static function whatsappButton(?string $url, string $class = 'btn btn-wa btn-lg', string $id = ''): string
+    {
+        if ($url === null) {
+            return '';
+        }
+        return '<a class="' . e($class) . '"' . ($id !== '' ? ' id="' . e($id) . '"' : '') . ' href="' . e($url) . '" target="_blank" rel="noopener">'
+            . '<i class="bi bi-whatsapp" aria-hidden="true"></i> ' . e(__('Chat on WhatsApp')) . '</a>';
+    }
+
     // ------------------------------------------------------------------ static content (English keys)
 
     /** Who is it for: [icon, colour class, title, [examples]]. Every example maps to an existing module. */
