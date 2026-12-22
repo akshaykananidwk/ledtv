@@ -18,16 +18,8 @@ if ($apk && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)
         header('Content-Length: ' . (int) filesize(HC_ROOT . '/storage/' . $apk['file_path']));
         exit;
     }
-    // 2.10.8 AK Earn: report the download (first request of a download, not resumed parts) after the file
-    // has been sent, so a slow or unreachable AK Earn never delays the APK.
-    if (preg_match('/^(bytes=0-)?$/', (string) ($_SERVER['HTTP_RANGE'] ?? ''))) {
-        register_shutdown_function(static function () use ($apk): void {
-            if (function_exists('fastcgi_finish_request')) {
-                fastcgi_finish_request();
-            }
-            AkEarn::appDownload((string) $apk['version_name']);
-        });
-    }
+    // 2.10.9: the download is no longer reported to AK Earn (it counted as a partner visit); the click on the
+    // download link is measured by GA4 / Meta after cookie consent (assets/js/ads.js).
     AppReleases::send($apk);
 }
 

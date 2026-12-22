@@ -164,6 +164,7 @@ require __DIR__ . '/partials/header.php';
     <tr>
       <td class="small text-nowrap"><?= e(date('d M Y H:i', (int) strtotime((string) $r['created_at']))) ?></td>
       <td><strong><?= e($r['hotel_name']) ?></strong><div class="small text-muted"><?= e((string) $r['city']) ?> · <?= e(strtoupper((string) $r['language'])) ?></div>
+        <?php if (($src = AdTracking::sourceLine($r)) !== ''): // 2.10.9 ?><div class="small"><span class="badge text-bg-light border" title="<?= e(__('Ad source')) ?>"><i class="bi bi-bullseye"></i> <?= e($src) ?></span></div><?php endif; ?>
         <?php if ((int) $r['duplicate']): ?><span class="badge text-bg-danger" title="<?= e(__('Email or mobile already belongs to an existing account.')) ?>"><?= e(__('Existing customer?')) ?></span><?php endif; ?></td>
       <td class="d-none d-md-table-cell small"><?= e($r['owner_name']) ?><br><?= e($r['email']) ?><br><?= e($r['mobile']) ?></td>
       <td class="text-end"><?= (int) $r['tv_estimate'] ?></td>

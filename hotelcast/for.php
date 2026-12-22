@@ -14,6 +14,7 @@ if (!empty($_COOKIE['HCSESSID'])) {
 }
 
 $lang = Landing::language($_GET, $_COOKIE, (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
+AdTracking::capture(); // 2.10.9 utm_* / gclid / fbclid of an ad click (first-party cookie)
 I18n::setLang($lang);
 
 $slug = is_string($_GET['a'] ?? null) ? strtolower($_GET['a']) : '';
@@ -22,10 +23,11 @@ $brand = Branding::get(0);
 $product = $brand['product'];
 $nonce = base64_encode(random_bytes(16));
 $akSrc = AkEarn::cspSource();
+$adCsp = AdTracking::csp(); // 2.10.9 Google / Meta tags (loaded only after cookie consent)
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-cache');
 header('Vary: Cookie, Accept-Language');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'nonce-$nonce'; script-src 'self' 'nonce-$nonce'$akSrc; font-src 'self'; connect-src 'self'$akSrc; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'nonce-$nonce'; script-src 'self' 'nonce-$nonce'$akSrc{$adCsp[0]}; font-src 'self'; connect-src 'self'$akSrc{$adCsp[1]}; frame-src 'self'{$adCsp[2]}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
 
 if (!$aud) {
     http_response_code(404);
@@ -185,6 +187,7 @@ $langUrl = static fn (string $code): string => Audiences::url($slug, $code);
       <?php endif; ?>
     </div>
     <figure class="aud-shot aud-shot-<?= e($frame) ?>">
+      <span class="aud-sample"><?= e(__('Sample screen')) ?></span>
       <div class="aud-frame"><img src="<?= e($shotUrl) ?>" width="<?= (int) $shotW ?>" height="<?= (int) $shotH ?>" alt="<?= e(__($shotAlt)) ?>" fetchpriority="high"></div>
       <?php if ($frame === 'tv'): ?><div class="tv-stand" aria-hidden="true"></div><?php endif; ?>
       <figcaption><?= e(__($shotCaption)) ?></figcaption>
@@ -306,10 +309,12 @@ $langUrl = static fn (string $code): string => Audiences::url($slug, $code);
   </div>
   <div class="wrap copy">
     <span>© <?= date('Y') ?> <?= e($product) ?></span>
+    <?php if ($cs = AdTracking::settingsLink()): ?><span><?= $cs ?></span><?php endif; ?>
     <?php if (trim($brand['footer']) !== ''): ?><span><?= e($brand['footer']) ?></span><?php endif; ?>
   </div>
 </footer>
 <a class="totop" href="#top" aria-label="<?= e(__('Back to top')) ?>"><i class="bi bi-arrow-up" aria-hidden="true"></i></a>
 <?= AkEarn::scriptTag() ?>
+<?= AdTracking::tags() ?>
 </body>
 </html>

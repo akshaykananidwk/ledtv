@@ -73,7 +73,7 @@ final class Billing
                 'bill_to' => json_out(self::billTo($hotel)),
                 'created_by' => $userId,
                 'created_at' => now(),
-            ]);
+            ] + array_filter(AdTracking::sourceOf($hotel), static fn ($v) => $v !== null)); // 2.10.9 the customer's ad source on every invoice
         });
         AkEarn::invoiceCreated($id); // 2.10.5 AK Earn order_created (never throws)
         return $id;
@@ -147,6 +147,7 @@ final class Billing
         if ($inv['status'] !== 'paid') {
             AkEarn::invoicePaid($id); // 2.10.5 AK Earn payment_success / renewal (never throws)
         }
+        AdTracking::invoicePaid($id); // 2.10.9 GA4 / Meta purchase, at most once per invoice number (never throws)
     }
 
     public static function cancel(int $id): void

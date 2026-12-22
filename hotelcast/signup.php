@@ -19,6 +19,7 @@ if (isset($_GET['lang']) && is_string($_GET['lang']) && isset(I18n::LANGUAGES[$_
 $brand = Branding::get(0);
 $lang = I18n::lang();
 header('Cache-Control: no-store');
+AdTracking::capture(); // 2.10.9 utm_* / gclid / fbclid of an ad click
 
 /** Minimal public page shell. */
 function signup_page(string $title, callable $body, array $brand, string $lang): never
@@ -60,6 +61,7 @@ function signup_page(string $title, callable $body, array $brand, string $lang):
   </div></div>
 </div>
 <?= AkEarn::scriptTag() ?>
+<?= AdTracking::tags() ?>
 </body>
 </html>
     <?php
@@ -116,6 +118,7 @@ if (is_post()) {
             }
             if (!$errors) {
                 $r = Signup::register($data, $ip, (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+                AdTracking::queue('sign_up', ['method' => 'trial_form']); // 2.10.9 sent by the browser on the next page, after consent
                 if ($r['next'] === 'created') {
                     $u = DB::one('SELECT * FROM users WHERE id = :id', ['id' => $r['user_id']]);
                     Auth::login($u);

@@ -301,7 +301,7 @@ final class Signup
             'duplicate' => $dup ? 1 : 0, 'ip_address' => $ip, 'user_agent' => mb_substr($ua, 0, 255),
             'terms_accepted_at' => now(), 'created_at' => now(),
             'ak_ref' => AkEarn::visitorRef() ?: null, 'ak_vid' => AkEarn::visitorId() ?: null,
-        ]);
+        ] + AdTracking::signupColumns()); // 2.10.9 utm_* / gclid / fbclid + consent
         Logger::write('signup', 'info', 'Sign-up submitted', ['id' => $id, 'mode' => $mode, 'duplicate' => $dup]);
         // 2.10.5 AK Earn: the filled-in form is a lead (with the partner code of the visitor's referral link).
         AkEarn::trackLead($data['owner_name'], $data['mobile'], null, $data['hotel_name'] . ' · ' . $data['city'] . ' · ' . $data['tv_estimate'] . ' TV',
@@ -508,7 +508,7 @@ final class Signup
             'max_tvs' => $maxTvs === '' ? null : max(1, (int) $maxTvs), 'expires_at' => $ends, 'is_trial' => 1,
             'feature_overrides' => $promo && self::setting('signup_promo_all_features') !== '0' ? Features::encodeOverrides(Features::optionalKeys(), []) : null,
             'notes' => ($promo ? 'Registration offer: ' . self::promoDays() . ' days free' : 'Free trial') . ' (online sign-up #' . $id . ')',
-        ]);
+        ] + array_filter(AdTracking::sourceOf($s) + ['ad_client' => $s['ad_client'] ?? null], static fn ($v) => $v !== null)); // 2.10.9 ad source
         try {
             $uid = DB::insert('users', [
                 'hotel_id' => $hid, 'username' => self::uniqueUsername($s['email']), 'email' => $s['email'],
@@ -529,7 +529,7 @@ final class Signup
         DB::query("UPDATE signups SET status = 'approved', hotel_id = :h, user_id = :u, trial_ends_at = :t, password_hash = NULL, otp_hash = NULL WHERE id = :id",
             ['h' => $hid, 'u' => $uid, 't' => $ends, 'id' => $id]);
         ActivityLog::add('signup_trial', 'hotel', $hid, 'Free trial started by online sign-up #' . $id, $hid);
-        AkEarn::trackSignup((string) $s['owner_name'], (string) $s['mobile'], (string) $s['email'], (string) ($s['ak_ref'] ?? ''), (string) ($s['ak_vid'] ?? ''));
+        AkEarn::trackSignup((string) $s['owner_name'], (string) $s['mobile'], (string) $s['email'], (string) ($s['ak_ref'] ?? ''), (string) ($s['ak_vid'] ?? ''), $id);
         self::notifyPlatform($id, 'created');
         self::sendWelcome($id);
         Logger::write('signup', 'info', 'Trial hotel created', ['signup' => $id, 'hotel' => $hid]);

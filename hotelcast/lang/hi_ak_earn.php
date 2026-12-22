@@ -38,5 +38,4 @@ return [
     'Send test event' => 'टेस्ट इवेंट भेजें',
     'Test event failed: :m' => 'टेस्ट इवेंट असफल: :m',
     'Test event received by AK Earn (:s). Check AK Earn → Sites → this site → Live event log.' => 'AK Earn को टेस्ट इवेंट मिल गया (:s). AK Earn → Sites → यह साइट → Live event log देखें.',
-    'the TV app is downloaded from the website (once per visitor per day, no commission)' => 'वेबसाइट से TV ऐप डाउनलोड होता है (हर विज़िटर के लिए दिन में एक बार, कोई कमीशन नहीं)',
 ];

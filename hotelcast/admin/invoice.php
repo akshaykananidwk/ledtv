@@ -105,4 +105,8 @@ require __DIR__ . '/partials/header.php';
     <a class="btn btn-light border" href="javascript:history.back()"><i class="bi bi-arrow-left"></i> <?= e(__('Back')) ?></a></div>
 </div>
 <?= $sheet ?>
+<?php if (Auth::can('platform.manage') && AdTracking::hasSource($inv)): // 2.10.9 ad source copied from the customer; not on the printed invoice ?>
+<div class="card mt-3 no-print" style="max-width:820px"><div class="card-header"><i class="bi bi-bullseye"></i> <?= e(__('Ad source (at sign-up)')) ?></div>
+  <table class="table table-sm table-hc mb-0"><?= AdTracking::sourceRows($inv) ?></table></div>
+<?php endif; ?>
 <?php require __DIR__ . '/partials/footer.php'; ?>

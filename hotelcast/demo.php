@@ -18,6 +18,7 @@ if (isset($_GET['lang']) && is_string($_GET['lang']) && isset(I18n::LANGUAGES[$_
 $brand = Branding::get(0);
 $lang = I18n::lang();
 header('Cache-Control: no-store');
+AdTracking::capture(); // 2.10.9 utm_* / gclid / fbclid of an ad click
 
 $hid = Demo::publicEnabled() ? Demo::ensurePublic() : null;
 $error = null;
@@ -111,5 +112,6 @@ body{background:#f1f5f9}
   <p class="text-center small text-muted mt-4"><?= e($brand['product']) ?><?= $brand['support_phone'] !== '' || $brand['support_email'] !== '' ? ' · ' . e(__('Support')) . ': ' . e(trim($brand['support_phone'] . ' ' . $brand['support_email'])) : '' ?></p>
 </main>
 <?= AkEarn::scriptTag() ?>
+<?= AdTracking::tags() ?>
 </body>
 </html>

@@ -400,6 +400,10 @@ if ($tab === 'summary'):
             ] as $k => $v): if ($v === '') continue; ?>
               <tr><th class="ps-3 text-muted fw-normal" style="width:40%"><?= e($k) ?></th><td class="text-break"><?= $k === __('Status') ? $v : e($v) ?></td></tr>
             <?php endforeach; ?>
+            <?php if ($isPlatform && AdTracking::hasSource($h)): // 2.10.9 where the customer came from ?>
+              <tr><th class="ps-3 text-muted fw-normal" colspan="2"><i class="bi bi-bullseye"></i> <?= e(__('Ad source (at sign-up)')) ?></th></tr>
+              <?= AdTracking::sourceRows($h) ?>
+            <?php endif; ?>
           </table>
         </div>
         <?php if ($isPlatform && $saas):

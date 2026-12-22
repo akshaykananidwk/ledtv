@@ -36,6 +36,29 @@ carry the admin's own cookie (`ref_code` empty: the master attributes by the cus
 No commission amounts are sent. This system has no refunds (paid invoices cannot be cancelled), so no `refund`
 event is sent.
 
+## 2.10.9: no personal data by default
+
+The Super Admin setting **"Send the customer's name, mobile and e-mail to AK Earn"** (`akearn_share_contact`) is **off** by default.
+
+When it is off:
+
+- **`lead`** is not sent, because AK Earn requires `customer_mobile` for a lead.
+- **`signup`** carries only the partner code and visitor id saved at sign-up. It has no name, mobile or e-mail, and its id is `signup-s<sign-up no>`.
+- **Invoice events** have no `customer_name` / `customer_mobile`. They carry the partner code and visitor id saved at the customer's sign-up (`signups.ak_ref` / `ak_vid`), so AK Earn credits the partner by "ref_code sent by the site" instead of by the mobile.
+- **The browser script** `ak-connect.js` is loaded with `data-no-beacon="1"`, so it never sends typed mobile numbers to `/api/v1/identify`. That switch also stops its page-view beacon, so `assets/js/ak-beacon.js` sends the same beacon (site key, visitor id, ref, URL).
+
+**What is lost while it is off:**
+
+- partners do not see leads;
+- AK Earn cannot match an order to a lead that a salesman added by mobile number;
+- customers who signed up without a partner link cannot be matched by mobile later.
+
+Switch it on to get the 2.10.5 behaviour back.
+
+Since 2.10.9 invoice events also carry the stored partner code when the switch is on.
+
+The TV app download is no longer sent as a `visit` event (see `ad_tracking.md`).
+
 ## Products
 
 Plans are sent to `POST /api/v1/products` after every plan save and from the page: code `plan-<id>`, name,

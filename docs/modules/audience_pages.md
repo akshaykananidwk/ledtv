@@ -66,24 +66,15 @@ Each URL carries `xhtml:link` hreflang links to its three language versions and 
 
 Sign-up (`noindex`), log in and the panels are not listed.
 
-## TV app download → AK Earn
+## TV app download → AK Earn (removed in 2.10.9)
 
-The register and plan-payment events were already reported (2.10.5):
+2.10.8 sent each download from `/app` to AK Earn as a `visit` event. 2.10.9 stopped this, because a `visit` counts as a partner visit and lowers the partner's conversion rate.
 
-| Moment | AK Earn event |
-|---|---|
-| Sign-up form sent | `lead` |
-| Account created | `signup` |
-| Invoice created | `order_created` |
-| First paid invoice | `payment_success` |
-| Later paid invoices | `renewal` |
+The click on the download link is now measured by GA4 / Meta after cookie consent. See `ad_tracking.md`, which also lists the event type AK Earn would need.
 
-New in 2.10.8: downloading the TV app from `/app` reports a `visit` event with `meta.note = tv_app_download` and the app version. AK Earn has no download event type. `visit` has no money effect, so it never creates commission.
+## Sample screen label (2.10.9)
 
-- **Partner code and visitor:** taken from the `ak_ref` / `ak_vid` cookies.
-- **When it is sent:** after the APK has been sent, so a slow AK Earn never delays the download.
-- **Once per day:** at most once per visitor (or IP + browser) per day. A cache guard prevents repeats, and AK Earn also ignores repeated event ids.
-- **Not sent for:** resumed download parts, HEAD requests, crawlers, or when AK Earn is not connected.
+The screenshots use sample names, for example "Shree Clinic" or "Mr. Patel". Each screenshot therefore has a small "Sample screen" label on the top edge of its frame. The label is translated (નમૂનાની સ્ક્રીન / नमूना स्क्रीन) and never covers the screen itself.
 
 ## Tests
 
@@ -94,4 +85,5 @@ New in 2.10.8: downloading the TV app from `/app` reports a `visit` event with `
 - every audience page in every language: title, h1, description, canonical, hreflang, og:image, JSON-LD, translation, and the screenshot file and its size;
 - the 404 page;
 - the home page links;
-- the download event: not connected, connected with a partner code, repeat, resumed part, crawler, HEAD, second visitor.
+- the TV app download: the APK is served and nothing is sent to AK Earn (2.10.9);
+- the "Sample screen" label in each language (2.10.9).

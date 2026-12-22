@@ -198,48 +198,41 @@ final class AudiencePagesTest extends TestCase
     {
         usleep(300000); // the event is sent after the APK (shutdown function)
         Settings::flush();
-        return array_values(array_filter(AkEarn::history(), static fn ($h) => str_starts_with($h['event_id'], 'app_download-')));
+        return array_values(array_filter(AkEarn::history(), static fn ($h) => $h['type'] === 'visit' || str_starts_with($h['event_id'], 'app_download-')));
     }
 
-    public function testTvAppDownloadIsReportedToAkEarn(): void
+    /**
+     * 2.10.9: the TV app download is NOT sent to AK Earn any more (a "visit" counts as a partner visit and lowers the
+     * conversion rate). The APK is still served; GA4 / Meta measure the click in the browser after consent.
+     */
+    public function testTvAppDownloadIsNotSentToAkEarn(): void
     {
         self::release();
         Settings::setPlatform('akearn_log', '[]');
-        Settings::setPlatform('akearn_site_key', '');
-        Settings::flush();
-        // Not connected: download works, nothing is reported.
-        [$s, $body] = self::get('app/', ['User-Agent: Mozilla/5.0 (Linux; Android 11)']);
-        $this->assertSame(200, $s);
-        $this->assertSame(str_repeat('APK', 2000), $body);
-        $this->assertSame([], self::downloads());
-
         Settings::setPlatform('akearn_site_key', 'sk_test01');
         Settings::setPlatform('akearn_site_secret', 'secret-abcdefghijkl');
         Settings::flush();
-        $vid = str_repeat('ab', 16);
-        $cookie = ['Cookie: ak_ref=AKX7K2P; ak_vid=' . $vid, 'User-Agent: Mozilla/5.0 (Linux; Android 11)'];
+        $cookie = ['Cookie: ak_ref=AKX7K2P; ak_vid=' . str_repeat('ab', 16), 'User-Agent: Mozilla/5.0 (Linux; Android 11)'];
         [$s, $body] = self::get('app/', $cookie);
         $this->assertSame(200, $s);
         $this->assertSame(str_repeat('APK', 2000), $body);
-        $d = self::downloads();
-        $this->assertCount(1, $d);
-        $this->assertSame('visit', $d[0]['type']);
-        $this->assertSame('AKX7K2P', $d[0]['ref']);
-        $this->assertSame('processed', $d[0]['status']);
-        $this->assertNull($d[0]['amount']);
-        $this->assertStringEndsWith('-' . date('Ymd'), $d[0]['event_id']);
+        self::get('app/', ['User-Agent: Mozilla/5.0 (Linux; Android 11)']);
+        $this->assertSame([], self::downloads());
+        $this->assertFalse(method_exists('AkEarn', 'appDownload'));
+        Settings::setPlatform('akearn_site_key', '');
+        Settings::setPlatform('akearn_site_secret', '');
+        Settings::flush();
+    }
 
-        // Same visitor again, a resumed part, a crawler and a HEAD request: no new event.
-        self::get('app/', $cookie);
-        self::get('app/', array_merge($cookie, ['Range: bytes=100-']));
-        self::get('app/', ['User-Agent: Googlebot/2.1 (+http://www.google.com/bot.html)']);
-        TestEnv::http('HEAD', self::$url . 'app/', null, ['User-Agent: Mozilla/5.0']);
-        $this->assertCount(1, self::downloads());
-        // Another visitor: one more (the event id differs).
-        self::get('app/', ['Cookie: ak_vid=' . str_repeat('cd', 16), 'User-Agent: Mozilla/5.0 (Linux; Android 11)']);
-        $d = self::downloads();
-        $this->assertCount(2, $d);
-        $this->assertNotSame($d[0]['event_id'], $d[1]['event_id']);
-        $this->assertSame('', $d[0]['ref']);
+    /** 2.10.9 each screenshot carries a visible "Sample screen" label in the page language. */
+    public function testScreenshotsAreLabelledAsSample(): void
+    {
+        foreach (['en' => 'Sample screen', 'gu' => 'નમૂનાની સ્ક્રીન', 'hi' => 'नमूना स्क्रीन'] as $lang => $label) {
+            foreach (array_keys(Audiences::ALL) as $slug) {
+                [$s, $html] = self::get('for/' . $slug . ($lang !== 'en' ? '?lang=' . $lang : ''));
+                $this->assertSame(200, $s);
+                $this->assertMatchesRegularExpression('#<figure class="aud-shot[^"]*">\s*<span class="aud-sample">' . preg_quote($label, '#') . '</span>\s*<div class="aud-frame"><img #u', $html, "$slug $lang");
+            }
+        }
     }
 }

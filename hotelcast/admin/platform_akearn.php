@@ -15,7 +15,7 @@ Csrf::check();
 if (is_post()) {
     $op = req_str('op', $_POST, 20);
     if ($op === 'settings') {
-        $errors = AkEarn::saveConfig(['url' => req_str('ak_url', $_POST, 200), 'key' => req_str('ak_key', $_POST, 100), 'secret' => req_str('ak_secret', $_POST, 200)]);
+        $errors = AkEarn::saveConfig(['url' => req_str('ak_url', $_POST, 200), 'key' => req_str('ak_key', $_POST, 100), 'secret' => req_str('ak_secret', $_POST, 200), 'share_contact' => !empty($_POST['ak_share'])]);
         if ($errors) {
             flash_errors($errors);
         } elseif (AkEarn::enabled()) {
@@ -71,6 +71,9 @@ require __DIR__ . '/partials/header.php';
       <div class="col-12"><label class="form-label" for="ak_key"><?= e(__('Site key')) ?></label><input class="form-control mono" id="ak_key" name="ak_key" maxlength="100" value="<?= e($cfg['key']) ?>" placeholder="sk_…"></div>
       <div class="col-12"><label class="form-label" for="ak_secret"><?= e(__('Site secret')) ?></label><input class="form-control mono" type="password" id="ak_secret" name="ak_secret" maxlength="200" autocomplete="new-password" placeholder="<?= e($cfg['secret'] !== '' ? __('saved — leave empty to keep') : '') ?>"></div>
       <div class="col-12 small text-muted"><?= e(__('From AK Earn admin → Sites → this site. The secret stays on the server and is never shown again. Empty site key = disconnect.')) ?></div>
+      <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="ak_share" name="ak_share" value="1"<?= AkEarn::shareContact() ? ' checked' : '' ?>>
+        <label class="form-check-label" for="ak_share"><?= e(__('Send the customer\'s name, mobile and e-mail to AK Earn')) ?></label></div>
+        <div class="small text-muted"><?= e(__('Off (default): no personal data is sent. AK Earn then gets no "lead" event (it needs a mobile), and partners are credited through the partner code saved at sign-up. On: lead events are sent, and AK Earn can also match orders to leads that a salesman added by mobile number.')) ?></div></div>
       <div class="col-12"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= e(__('Save and test')) ?></button></div>
     </div></form>
     <?php if ($on): ?>
@@ -85,13 +88,13 @@ require __DIR__ . '/partials/header.php';
   <div class="col-lg-7">
     <div class="card"><div class="card-header"><i class="bi bi-diagram-3"></i> <?= e(__('What is reported')) ?></div>
       <ul class="list-group list-group-flush small">
-        <li class="list-group-item"><b>lead</b> — <?= e(__('the public sign-up form is sent (with the partner code of the referral link)')) ?></li>
+        <li class="list-group-item"><b>lead</b> — <?= e(__('the public sign-up form is sent (with the partner code of the referral link)')) ?><?= AkEarn::shareContact() ? '' : ' <span class="badge text-bg-secondary">' . e(__('off: needs the mobile')) . '</span>' ?></li>
         <li class="list-group-item"><b>signup</b> — <?= e(__('the customer account is created')) ?></li>
         <li class="list-group-item"><b>order_created</b> — <?= e(__('an invoice is created')) ?></li>
         <li class="list-group-item"><b>payment_success</b> — <?= e(__('the customer\'s first invoice is marked paid (creates the commission)')) ?></li>
         <li class="list-group-item"><b>renewal</b> — <?= e(__('later invoices of the same customer are marked paid')) ?></li>
         <li class="list-group-item"><b>cancel</b> — <?= e(__('an unpaid invoice is cancelled')) ?></li>
-        <li class="list-group-item"><b>visit</b> <span class="text-muted">(tv_app_download)</span> — <?= e(__('the TV app is downloaded from the website (once per visitor per day, no commission)')) ?></li>
+        <li class="list-group-item small text-muted"><?= e(AkEarn::shareContact() ? __('Events carry the customer\'s name and mobile (and the e-mail on signup).') : __('No name, mobile or e-mail is sent. Invoice events carry the partner code saved at sign-up.')) ?></li>
       </ul></div>
     <?php $hist = AkEarn::history(); if ($hist): ?>
     <div class="card mt-3"><div class="card-header"><i class="bi bi-clock-history"></i> <?= e(__('Last events')) ?></div>

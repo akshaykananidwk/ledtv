@@ -21,6 +21,8 @@ return [
     // 2.10.4 Super Admin → WhatsApp messages (core/WhatsApp.php): custom message to every customer's mobile.
     // 2.10.5 Super Admin → AK Earn partners (core/AkEarn.php): partner / commission connector.
     ['platform_akearn', 'platform_akearn.php', 'platform.manage', 'bi-people', __('AK Earn partners'), 'platform'],
+    // 2.10.9 Super Admin → Ad tracking (core/AdTracking.php): GA4, Meta Pixel, Google Ads.
+    ['platform_ads', 'platform_ads.php', 'platform.manage', 'bi-bullseye', __('Ad tracking'), 'platform'],
     ['platform_whatsapp', 'platform_whatsapp.php', 'platform.manage', 'bi-whatsapp', __('WhatsApp messages'), 'platform'],
     ['platform_reports', 'platform_reports.php', 'platform.manage', 'bi-graph-up', __('Reports'), 'platform'],
     ['platform_audit', 'platform_audit.php', 'platform.manage', 'bi-journal-check', __('Audit logs'), 'platform'],

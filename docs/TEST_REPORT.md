@@ -1,3 +1,32 @@
+# 2.10.9 — ad tracking, ad source, no personal data (2026-12-22, branch claude/ad-tracking-2.10.9, not released)
+
+- Full PHP suite: **706 tests, 27,841 assertions, 1 failure**, not caused by this change.
+  - The failure: `ContentAppsTest::testEventWelcomeProgrammeHighlightAndFrames`. Its sample schedule is built from the current time and crossed midnight IST (suite at 23:5x). It passed when run again at 00:15.
+  - After a last robustness edit (no new columns are written before migration 040 has run), these classes were run again and pass: AdTracking, AkEarn, AudiencePages, SignupDemo, Billing, LandingPage, MigrationUpgrade, Captcha, ContentApps (64 tests).
+- New `AdTrackingTest` (6 tests, 205 assertions) covers:
+  - **Off by default:** no banner / script / CSP entry, and nothing sent while the IDs are empty.
+  - **Admin page:** validation, secrets never printed, empty = keep, "remove" clears, customers get 403.
+  - **Public pages:** only the consent loader `ads.js` (no Google / Meta script in the HTML), CSP allows the tags, footer "Cookie settings" link; Meta `autoConfig` off and Google Ads enhanced conversions off.
+  - **Ad source:** utm / gclid / fbclid taken from the landing URL (cookie) through a real sign-up over HTTP, saved on the sign-up, the customer and the invoice; shown to the Super Admin on the customer page, sign-ups list and invoice; not on the printed invoice and not to the customer.
+  - **sign_up event:** sent once on the first panel page.
+  - **Plan payment:** GA4 Measurement Protocol + Meta Conversions API body (invoice no, INR value incl. tax, plan, pseudonymous ids only). Once per invoice number: paid again, and unpaid → paid twice, send nothing new. A failure is stored with the token masked and retried by `AdTrackingTask`. Without consent: anonymous GA4 purchase, no Meta. Non-INR or zero invoices are skipped.
+  - **AK Earn:** by default no lead, and signup / invoice events have no name / mobile / e-mail but carry the stored partner code. `ak-connect.js` gets `data-no-beacon` plus our own beacon. The switch on the AK Earn page works.
+  - **Exact request bodies** are checked to contain no name, mobile, e-mail or business name.
+- `AudiencePagesTest`:
+  - The download test now checks that nothing is sent to AK Earn.
+  - A new test checks the "Sample screen" label on the 5 pages × 3 languages.
+- `AkEarnTest` now runs with "share customer contact" on (the old behaviour) and passes.
+- **Browser check** (headless Chromium, Google / Meta requests stubbed):
+  - no request to Google / Meta before consent;
+  - after "Accept all" only gtag.js and fbevents.js load;
+  - call / WhatsApp / app-download clicks produce `call_click`, `whatsapp_click`, `tv_app_download` (GA4) and `Contact` / `TvAppDownload` (Meta); the consent is remembered;
+  - "Only necessary" loads nothing, and "Cookie settings" reopens the banner;
+  - Gujarati banner checked by eye on mobile, and the Sample screen label on TV and phone frames.
+- **Not verified from here:**
+  - real GA4 / Meta / Google Ads accounts: requests are mocked, no real ID or secret was used, and nothing was seen in GA4 DebugView or Meta Events Manager;
+  - whether AK Earn's master counts a server-side `visit` in partner visits (its code is not public);
+  - the live site: nothing was released.
+
 # 2.10.8 — robots.txt, sitemap.xml, audience pages, TV app download to AK Earn (2026-12-22)
 
 - Full PHP suite: **699 tests, 27,497 assertions, 2 failures**, neither caused by this change.

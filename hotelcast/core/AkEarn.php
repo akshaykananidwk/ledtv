@@ -18,6 +18,7 @@ declare(strict_types=1);
  *  - payment_success first paid invoice of a customer (Billing::markPaid) — creates commission on the master
  *  - renewal       later paid invoices of the same customer
  *  - cancel        unpaid invoice cancelled
+ * 2.10.9: no name / mobile / e-mail unless the Super Admin switches on "share customer contact" (shareContact()).
  * Plans are synced as products (code plan-<id>, price per TV per month).
  */
 final class AkEarn
@@ -39,6 +40,16 @@ final class AkEarn
             'key' => trim((string) Settings::platform('akearn_site_key', '')),
             'secret' => trim((string) Settings::platform('akearn_site_secret', '')),
         ];
+    }
+
+    /**
+     * 2.10.9: send the customer's name, mobile and e-mail to AK Earn? Off by default (no personal data in any event).
+     * Off: no "lead" event (AK Earn requires a mobile for it), signup / invoice events carry only the partner code
+     * and visitor id saved at sign-up, and the AK Earn browser script does not send typed mobile numbers.
+     */
+    public static function shareContact(): bool
+    {
+        return (string) Settings::platform('akearn_share_contact', '0') === '1';
     }
 
     public static function enabled(): bool
@@ -68,6 +79,9 @@ final class AkEarn
         }
         Settings::setPlatform('akearn_url', $url !== '' ? $url : self::DEFAULT_URL);
         Settings::setPlatform('akearn_site_key', $key);
+        if (array_key_exists('share_contact', $in)) {
+            Settings::setPlatform('akearn_share_contact', !empty($in['share_contact']) ? '1' : '0');
+        }
         if ($secret !== '') {
             Settings::setPlatform('akearn_site_secret', $secret);
         }
@@ -87,7 +101,13 @@ final class AkEarn
                 return '';
             }
             $c = self::config();
-            return '<script src="' . e($c['url'] . '/connector/ak-connect.js') . '" data-site-key="' . e($c['key']) . '" defer></script>';
+            if (self::shareContact()) {
+                return '<script src="' . e($c['url'] . '/connector/ak-connect.js') . '" data-site-key="' . e($c['key']) . '" defer></script>';
+            }
+            // 2.10.9 no personal data: data-no-beacon stops ak-connect.js from sending typed mobile numbers (it also stops
+            // its page-view beacon), so ak-beacon.js sends the same page-view beacon (site key, visitor id, ref, URL).
+            return '<script src="' . e($c['url'] . '/connector/ak-connect.js') . '" data-site-key="' . e($c['key']) . '" data-no-beacon="1" defer></script>'
+                . '<script src="' . e(asset('js/ak-beacon.js')) . '" data-site-key="' . e($c['key']) . '" data-master="' . e($c['url']) . '" defer></script>';
         } catch (Throwable) {
             return '';
         }
@@ -300,8 +320,8 @@ final class AkEarn
     public static function trackLead(string $name, string $mobile, ?string $productCode, string $note, string $ref = '', string $vid = ''): array
     {
         $m = self::mobile($mobile);
-        if ($m === '') {
-            return ['status' => 'skipped'];
+        if ($m === '' || !self::shareContact()) {
+            return ['status' => 'skipped']; // AK Earn requires the mobile for a lead (2.10.9: not shared by default)
         }
         return self::event('lead', 'lead-' . md5($m . '|' . $productCode . '|' . date('Y-m-d')), [
             'customer_name' => $name, 'customer_mobile' => $m, 'product_code' => $productCode, 'meta' => ['note' => $note],
@@ -310,8 +330,12 @@ final class AkEarn
     }
 
     /** Customer account created. */
-    public static function trackSignup(string $name, string $mobile, ?string $email, string $ref = '', string $vid = ''): array
+    public static function trackSignup(string $name, string $mobile, ?string $email, string $ref = '', string $vid = '', int $signupId = 0): array
     {
+        if (!self::shareContact()) {
+            // 2.10.9: no name / mobile / e-mail; the event id is the sign-up number, not the mobile.
+            return self::event('signup', 'signup-s' . $signupId, ['ref_code' => $ref, 'visitor_id' => $vid]);
+        }
         $m = self::mobile($mobile);
         return self::event('signup', 'signup-' . ($m !== '' ? $m : md5((string) $email)), [
             'customer_name' => $name, 'customer_mobile' => $m, 'meta' => ['email' => $email], 'ref_code' => $ref, 'visitor_id' => $vid,
@@ -335,14 +359,23 @@ final class AkEarn
         if (!$planId && $inv['hotel_id']) {
             $planId = DB::value('SELECT plan_id FROM hotels WHERE id = :id', ['id' => $inv['hotel_id']]);
         }
-        return [
+        $d = [
             'inv' => $inv,
             'order_id' => (string) $inv['number'],
             'amount' => round((float) $inv['total'], 2),
             'product_code' => self::planCode($planId ? (int) $planId : null),
-            'customer_name' => (string) (($bill['name'] ?? '') ?: $inv['hotel_name']),
-            'customer_mobile' => self::mobile((string) (($bill['phone'] ?? '') ?: ($inv['contact_phone'] ?? ''))),
         ];
+        if (self::shareContact()) {
+            $d['customer_name'] = (string) (($bill['name'] ?? '') ?: $inv['hotel_name']);
+            $d['customer_mobile'] = self::mobile((string) (($bill['phone'] ?? '') ?: ($inv['contact_phone'] ?? '')));
+        }
+        // 2.10.9 the partner code / visitor id saved at sign-up, so AK Earn can credit the partner without the mobile.
+        $s = $inv['hotel_id'] ? DB::one('SELECT ak_ref, ak_vid FROM signups WHERE hotel_id = :h ORDER BY id LIMIT 1', ['h' => $inv['hotel_id']]) : null;
+        if ($s && (string) $s['ak_ref'] !== '') {
+            $d['ref_code'] = (string) $s['ak_ref'];
+            $d['visitor_id'] = (string) ($s['ak_vid'] ?? '');
+        }
+        return $d;
     }
 
     /** Invoice created (not paid yet). */
@@ -391,31 +424,9 @@ final class AkEarn
         }
     }
 
-    /**
-     * 2.10.8 TV app download from the public site (/app): AK Earn has no download type, so it is sent as a
-     * "visit" (no money effect) marked note=tv_app_download, with the visitor's partner code and id from the
-     * cookies. Once per visitor (or IP + browser) per day; crawlers are skipped. Returns the event id or null.
-     */
-    public static function appDownload(string $version = ''): ?string
-    {
-        try {
-            $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
-            if (!self::enabled() || preg_match('/bot|crawl|spider|slurp|facebookexternalhit|preview|curl|wget/i', $ua)) {
-                return null;
-            }
-            $vid = self::visitorId();
-            $id = 'app_download-' . substr(hash('sha256', $vid !== '' ? $vid : client_ip() . '|' . $ua), 0, 24) . '-' . date('Ymd');
-            if (Cache::get('akearn_dl', $id, 86400) !== null) {
-                return null; // already reported today (AK Earn would also ignore it as a duplicate)
-            }
-            Cache::set('akearn_dl', $id, 1);
-            self::event('visit', $id, ['meta' => array_filter(['note' => 'tv_app_download', 'version' => $version, 'page' => base_url('app/')])]);
-            return $id;
-        } catch (Throwable $e) {
-            Logger::error('AK Earn appDownload: ' . $e->getMessage());
-            return null;
-        }
-    }
+    // 2.10.9: the TV app download is no longer sent to AK Earn as a "visit" (it would count as a partner visit and lower
+    // the conversion rate). It is measured by GA4 / Meta instead (core/AdTracking.php). See docs/modules/ad_tracking.md
+    // for the event type AK Earn would need.
 
     /** Plans as AK Earn products. */
     public static function products(): array

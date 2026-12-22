@@ -32,6 +32,18 @@ screen-wise schedule karo, emergency message moklo, TV reboot/update karo.*
 | Android TV app | [`android/`](android) | Kotlin, ExoPlayer 2.19, Retrofit, OkHttp, Glide, WorkManager — min SDK 21, target 34 |
 | Documentation | [`docs/`](docs) | Install guide, TV setup, admin guide, API, developer guide (tenancy + extension points), security, test report |
 
+## What's new in 2.10.9 — ad tracking (GA4, Meta, Google Ads)
+
+| Change | Detail |
+|---|---|
+| **Ad tracking** | Super Admin → Ad tracking: GA4 Measurement ID + API secret, Meta Pixel ID (+ optional Conversions API token), Google Ads ID + label. Each one is off while empty |
+| **Cookie consent** | Google / Meta scripts load on the public pages only after "Accept all" (banner in 3 languages, "Cookie settings" link in the footer) |
+| **Events** | Registration, TV app download click, WhatsApp click, call click (browser); plan payment from the server when an invoice is marked paid: once per invoice number, value in INR, retried when it fails |
+| **Ad source** | utm_source / utm_medium / utm_campaign / gclid / fbclid saved at sign-up, copied to the customer and every invoice, shown to the Super Admin |
+| **No personal data** | No name, phone, e-mail or guest data in any event. AK Earn too, by default: a switch on the AK Earn page brings the old behaviour back |
+| **AK Earn** | The TV app download is no longer sent as a "visit" (it inflated partner visits). See `docs/modules/ad_tracking.md` for the event type AK Earn needs |
+| **Sample screen** | The audience page screenshots carry a "Sample screen" label in each language |
+
 ## What's new in 2.10.8 — robots.txt, sitemap.xml and a page per audience
 
 | Change | Detail |

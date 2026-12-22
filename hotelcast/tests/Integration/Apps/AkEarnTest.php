@@ -73,6 +73,7 @@ final class AkEarnTest extends TestCase
     {
         Settings::setPlatform('akearn_site_key', 'sk_ledtv01');
         Settings::setPlatform('akearn_site_secret', self::SECRET);
+        Settings::setPlatform('akearn_share_contact', '1'); // 2.10.9: name / mobile only with this switch (off by default)
         Settings::flush();
     }
 

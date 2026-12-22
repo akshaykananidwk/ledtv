@@ -352,3 +352,7 @@ p{margin:0 0 1rem}
 @media (max-width:1060px){.aud-others{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:860px){.aud-hero .hero-in,.aud-hero .hero-in.aud-phone-in{grid-template-columns:1fr}.aud-shot-phone{max-width:260px}}
 @media (max-width:640px){.aud-others{grid-template-columns:1fr}}
+/* 2.10.9 the screenshots use sample names: visible label on the top edge of the frame (never over the screen) */
+.aud-shot{position:relative}
+.aud-sample{position:absolute;top:-11px;right:18px;z-index:2;background:#fff;color:#111827;font-size:.78rem;font-weight:700;line-height:1;padding:6px 11px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap}
+.aud-shot-phone .aud-sample{right:auto;left:50%;transform:translateX(-50%)}
