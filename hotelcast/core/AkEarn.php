@@ -391,6 +391,32 @@ final class AkEarn
         }
     }
 
+    /**
+     * 2.10.8 TV app download from the public site (/app): AK Earn has no download type, so it is sent as a
+     * "visit" (no money effect) marked note=tv_app_download, with the visitor's partner code and id from the
+     * cookies. Once per visitor (or IP + browser) per day; crawlers are skipped. Returns the event id or null.
+     */
+    public static function appDownload(string $version = ''): ?string
+    {
+        try {
+            $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+            if (!self::enabled() || preg_match('/bot|crawl|spider|slurp|facebookexternalhit|preview|curl|wget/i', $ua)) {
+                return null;
+            }
+            $vid = self::visitorId();
+            $id = 'app_download-' . substr(hash('sha256', $vid !== '' ? $vid : client_ip() . '|' . $ua), 0, 24) . '-' . date('Ymd');
+            if (Cache::get('akearn_dl', $id, 86400) !== null) {
+                return null; // already reported today (AK Earn would also ignore it as a duplicate)
+            }
+            Cache::set('akearn_dl', $id, 1);
+            self::event('visit', $id, ['meta' => array_filter(['note' => 'tv_app_download', 'version' => $version, 'page' => base_url('app/')])]);
+            return $id;
+        } catch (Throwable $e) {
+            Logger::error('AK Earn appDownload: ' . $e->getMessage());
+            return null;
+        }
+    }
+
     /** Plans as AK Earn products. */
     public static function products(): array
     {

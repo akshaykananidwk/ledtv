@@ -1,3 +1,20 @@
+# 2.10.8 — robots.txt, sitemap.xml, audience pages, TV app download to AK Earn (2026-12-22)
+
+- Full PHP suite: **699 tests, 27,497 assertions, 2 failures**, neither caused by this change.
+  - New `AudiencePagesTest` (6 tests, about 600 assertions) covers:
+    - robots.txt rules;
+    - sitemap.xml: valid XML, exact list of 21 URLs (24 with the demo on), reciprocal hreflang, no private page;
+    - the 5 audience pages × 3 languages: own title, h1, description, canonical, hreflang, og:image, JSON-LD (WebPage / BreadcrumbList / FAQPage), translated text, screenshot file and size;
+    - 404 for an unknown audience;
+    - the home page links;
+    - the TV app download event to AK Earn: sent with the partner code, once per visitor per day, not for resumed parts, HEAD or crawlers, nothing when not connected.
+  - `AkEarnTest`, `AppDownloadTest` and `LandingPageTest` pass.
+  - Failure 1: `EmailFlowsTest::testSmtpWithoutAuthDeliversWithDotStuffing` failed in the full run (local SMTP stub) and passed when run again on its own.
+  - Failure 2: `ScreenTransferTest::testTransferEverythingCopiesDetailsAndContent` is the known clock-dependent test (23:00–23:30 IST "screen off" window; the suite ran at 23:0x IST).
+- Pages checked by eye in headless Chromium: English desktop and Gujarati mobile; no console errors.
+- Screenshots are real captures of the display apps in the TV preview, made with sample data in a test sandbox.
+- The real earn.akdwk.in master was not called from here (mocked). The live site was not changed from here.
+
 # 2.10.7 — captcha against bots (2026-11-29)
 
 - Full PHP suite: **693 tests, 26,977 assertions, 1 failure**.

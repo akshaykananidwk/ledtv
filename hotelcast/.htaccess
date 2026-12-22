@@ -20,6 +20,11 @@ DirectoryIndex index.php index.html
     # Block dotfiles (.env, .git, …) and sensitive files.
     RewriteRule (^|/)\. - [F,L]
     RewriteRule ^(config\.php|config\.sample\.php|installed\.lock|cron\.php|phpunit\.xml)$ - [F,L]
+
+    # 2.10.8 SEO: robots.txt / sitemap.xml are generated; one landing page per audience (/for/temples …).
+    RewriteRule ^robots\.txt$ robots.php [L]
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
+    RewriteRule ^for/([a-z]+)/?$ for.php?a=$1 [L,QSA]
 </IfModule>
 
 # Fallback when mod_rewrite is missing.

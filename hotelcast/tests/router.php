@@ -11,6 +11,20 @@ if (preg_match('#^/(core|backups|logs|storage|migrations|lang|tests|admin/partia
     echo 'Forbidden';
     return true;
 }
+// 2.10.8: same rewrites as .htaccess for robots.txt, sitemap.xml and the audience pages.
+foreach (['#^/robots\.txt$#' => '/robots.php', '#^/sitemap\.xml$#' => '/sitemap.php'] as $re => $script) {
+    if (preg_match($re, $path)) {
+        $_SERVER['SCRIPT_NAME'] = $script;
+        require $_SERVER['DOCUMENT_ROOT'] . $script;
+        return true;
+    }
+}
+if (preg_match('#^/for/([a-z]+)/?$#', $path, $m)) {
+    $_GET['a'] = $m[1];
+    $_SERVER['SCRIPT_NAME'] = '/for.php';
+    require $_SERVER['DOCUMENT_ROOT'] . '/for.php';
+    return true;
+}
 if (preg_match('#^/api(/|$)#', $path) && !is_file($_SERVER['DOCUMENT_ROOT'] . $path)) {
     $_SERVER['SCRIPT_NAME'] = '/api/index.php';
     require $_SERVER['DOCUMENT_ROOT'] . '/api/index.php';

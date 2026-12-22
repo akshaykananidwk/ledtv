@@ -324,3 +324,31 @@ p{margin:0 0 1rem}
 
 /* 2.9.6 registration offer */
 .promo{display:inline-flex;align-items:center;gap:.5rem;margin:14px 0 0;padding:.55rem 1rem;border-radius:14px;background:linear-gradient(135deg,#facc15,#f97316);color:#3b0764;font-weight:700;box-shadow:0 8px 20px -10px rgba(249,115,22,.8)}
+
+/* 2.10.8 audience pages (for.php) */
+.crumbs{font-size:.9rem;color:#e9d5ff;margin:0 0 .9rem;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.crumbs a{color:#fff}
+.crumbs i{font-size:.7rem;opacity:.7}
+.aud-hero .hero-in{grid-template-columns:1fr 1.05fr}
+.aud-hero .hero-in.aud-phone-in{grid-template-columns:1.4fr .6fr}
+.aud-price{color:#fde68a}
+.aud-shot{margin:0}
+.aud-frame{border-radius:14px;border:10px solid #0b0b14;background:#0b0b14;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.08);overflow:hidden}
+.aud-frame img{display:block;width:100%;height:auto}
+.aud-shot-phone{max-width:300px;margin:0 auto}
+.aud-shot-phone .aud-frame{border-radius:34px;border-width:12px}
+.aud-shot figcaption{margin-top:12px;color:#ede9fe;font-size:.92rem;text-align:center}
+.aud-feat{display:flex;gap:16px;align-items:flex-start}
+.aud-feat h3{font-size:1.12rem;margin:2px 0 .35rem;color:var(--ci)}
+.aud-feat p{margin:0;color:var(--muted)}
+.aud-apps{list-style:none;padding:0;margin:28px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.aud-apps li{display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .9rem;border-radius:999px;background:var(--cs);color:var(--ci);font-weight:600;font-size:.93rem}
+.aud-dl{text-align:center;margin:34px 0 0}
+.aud-others{grid-template-columns:repeat(4,1fr)}
+.aud-other{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);font-weight:700}
+.aud-other .ic{width:44px;height:44px;font-size:1.25rem}
+.uc-more{display:inline-flex;align-items:center;gap:.35rem;margin-top:10px;font-weight:700;color:var(--ci);text-decoration:none;min-height:44px}
+.uc-more:hover{text-decoration:underline}
+@media (max-width:1060px){.aud-others{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:860px){.aud-hero .hero-in,.aud-hero .hero-in.aud-phone-in{grid-template-columns:1fr}.aud-shot-phone{max-width:260px}}
+@media (max-width:640px){.aud-others{grid-template-columns:1fr}}

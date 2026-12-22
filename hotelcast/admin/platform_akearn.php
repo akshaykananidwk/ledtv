@@ -91,6 +91,7 @@ require __DIR__ . '/partials/header.php';
         <li class="list-group-item"><b>payment_success</b> — <?= e(__('the customer\'s first invoice is marked paid (creates the commission)')) ?></li>
         <li class="list-group-item"><b>renewal</b> — <?= e(__('later invoices of the same customer are marked paid')) ?></li>
         <li class="list-group-item"><b>cancel</b> — <?= e(__('an unpaid invoice is cancelled')) ?></li>
+        <li class="list-group-item"><b>visit</b> <span class="text-muted">(tv_app_download)</span> — <?= e(__('the TV app is downloaded from the website (once per visitor per day, no commission)')) ?></li>
       </ul></div>
     <?php $hist = AkEarn::history(); if ($hist): ?>
     <div class="card mt-3"><div class="card-header"><i class="bi bi-clock-history"></i> <?= e(__('Last events')) ?></div>

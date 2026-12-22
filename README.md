@@ -32,6 +32,15 @@ screen-wise schedule karo, emergency message moklo, TV reboot/update karo.*
 | Android TV app | [`android/`](android) | Kotlin, ExoPlayer 2.19, Retrofit, OkHttp, Glide, WorkManager — min SDK 21, target 34 |
 | Documentation | [`docs/`](docs) | Install guide, TV setup, admin guide, API, developer guide (tenancy + extension points), security, test report |
 
+## What's new in 2.10.8 — robots.txt, sitemap.xml and a page per audience
+
+| Change | Detail |
+|---|---|
+| **robots.txt** | Allows the public pages and blocks the panels, API, TV / guest pages and the APK download. Names the sitemap |
+| **sitemap.xml** | Every public page (home, the 5 audience pages, the demo when on) in English, ગુજરાતી and हिन्दी, with hreflang links between them |
+| **Audience pages** | `/for/temples`, `/for/restaurants`, `/for/clinics`, `/for/schools`, `/for/hotels`. Each has its own title, text, FAQ and a real screenshot, in 3 languages, and is linked from the home page |
+| **AK Earn: TV app download** | A download from `/app` is reported as a `visit` event (`tv_app_download`, with the partner code, no commission). Register and plan payment were already reported. See `docs/modules/audience_pages.md` |
+
 ## What's new in 2.10.7 — captcha against bots
 
 | Change | Detail |

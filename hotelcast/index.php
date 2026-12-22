@@ -241,6 +241,9 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
           <ul class="ticks">
             <?php foreach ($examples as $x): ?><li><?= e(__($x)) ?></li><?php endforeach; ?>
           </ul>
+          <?php if ($audSlug = Audiences::slugByName($name)): // 2.10.8 page per audience ?>
+            <a class="uc-more" href="<?= e(Audiences::url($audSlug, $lang)) ?>"><?= e(__('See how it works')) ?> <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          <?php endif; ?>
         </article>
       <?php endforeach; ?>
     </div>
