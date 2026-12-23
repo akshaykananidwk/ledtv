@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/auth_side.php';
 
 /**
  * Public card page in the login look (forgot password / reset password, 2.8). White-label: platform
@@ -29,15 +30,16 @@ function auth_page(string $title, callable $body, ?array $brandHotel): never
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title><?= e($title) ?> · <?= e($name) ?></title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap/css/bootstrap.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/admin.css')) ?>">
-<style>:root{--hc-accent:<?= e($brand['color']) ?>;--hc-accent-dark:<?= e(Branding::shade($brand['color'])) ?>}.hc-login{background:radial-gradient(circle at 20% 20%,<?= e($brand['color']) ?>,#0f172a 65%)}</style>
+<link rel="stylesheet" href="<?= e(asset('css/auth.css')) ?>">
+<style>:root{--hc-accent:<?= e($brand['color']) ?>;--hc-accent-dark:<?= e(Branding::shade($brand['color'])) ?>}</style>
 </head>
 <body class="hc-admin lang-<?= e($lang) ?>">
-<div class="hc-login">
+<div class="hc-login hc-auth"><div class="auth-wrap<?= $brandHotel ? '' : ' has-side' ?>">
+  <?= $brandHotel ? '' : auth_side($brand['product']) ?>
   <div class="card shadow-lg">
     <div class="card-body p-4 p-sm-5">
       <div class="text-center mb-4">
@@ -60,7 +62,7 @@ function auth_page(string $title, callable $body, ?array $brandHotel): never
       </div>
     </div>
   </div>
-</div>
+</div></div>
 </body>
 </html>
     <?php

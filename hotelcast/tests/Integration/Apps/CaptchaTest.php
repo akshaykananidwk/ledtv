@@ -49,6 +49,7 @@ final class CaptchaTest extends TestCase
         DB::query('DELETE FROM login_attempts');
         DB::query('UPDATE users SET failed_attempts = 0, locked_until = NULL');
         Settings::setPlatform('captcha_enabled', '1');
+        Settings::setPlatform('captcha_policy', 'always'); // tests 1–6: the 2.10.7 behaviour; test 7: smart
         Settings::flush();
     }
 
@@ -274,5 +275,120 @@ final class CaptchaTest extends TestCase
         self::picture($jar, 'advertise/captcha.php', 'adv_otp');
         TestEnv::http('POST', self::$url . 'advertise/verify.php', null, [], $jar, ['_csrf' => $csrf, 'op' => 'resend', 'captcha' => self::CODE]);
         $this->assertNotSame($h0, $otp());
+    }
+
+    /**
+     * 2.11.0 Smart policy (default): normal visitors never see the picture on log in, forgot password, trial sign-up
+     * and "send a new code"; it appears after 3 wrong log-ins, more than 3 codes / sign-ups / reset requests from one
+     * network in the hour, or for a throw-away / machine-made address — and then it is really checked.
+     */
+    public function test7SmartPolicyOnlyWhenRisky(): void
+    {
+        Settings::setPlatform('captcha_policy', 'smart');
+        Settings::flush();
+        $this->assertSame('smart', Captcha::policy());
+
+        // Log in: no picture, owners log in straight away.
+        [$jar, , $body, $html] = self::login('capowner', null, false);
+        $this->assertStringNotContainsString('data-captcha=', $html);
+        $this->assertStringContainsString('name="' . Captcha::HONEYPOT . '"', $html, 'the hidden bot trap stays');
+        $this->assertTrue(self::loggedIn($jar));
+        // 3 wrong passwords from this network → the picture is shown and needed, also for the right password.
+        DB::query('DELETE FROM login_attempts');
+        for ($i = 0; $i < 3; $i++) {
+            [$jar, $csrf] = self::open('admin/login.php');
+            TestEnv::http('POST', self::$url . 'admin/login.php', null, [], $jar, ['_csrf' => $csrf, 'username' => 'capowner', 'password' => 'wrong-' . $i]);
+        }
+        DB::query('UPDATE users SET failed_attempts = 0, locked_until = NULL');
+        [, , $html] = TestEnv::http('GET', self::$url . 'admin/login.php', null, [], $jar);
+        $this->assertStringContainsString('data-captcha="login"', $html);
+        [$jar, , $body] = self::login('capowner', null, false);
+        $this->assertFalse(self::loggedIn($jar));
+        $this->assertStringContainsString('Please complete the security check below.', $body);
+        $this->assertStringContainsString('data-captcha="login"', $body);
+        [$jar] = self::login('capowner', self::CODE);
+        $this->assertTrue(self::loggedIn($jar));
+        DB::query('DELETE FROM login_attempts');
+
+        // Forgot password: the first 3 requests from a network without, the 4th with the picture.
+        $sent = static fn () => (int) DB::value('SELECT COUNT(*) FROM password_resets');
+        for ($i = 0; $i < 3; $i++) {
+            [$jar, $csrf, $html] = self::open('admin/forgot_password.php');
+            $this->assertStringNotContainsString('data-captcha=', $html);
+            [$s] = TestEnv::http('POST', self::$url . 'admin/forgot_password.php', null, [], $jar, ['_csrf' => $csrf, 'login' => 'cap-nobody-' . $i]);
+            $this->assertSame(302, $s);
+        }
+        [$jar, $csrf, $html] = self::open('admin/forgot_password.php');
+        $this->assertStringContainsString('data-captcha="forgot"', $html);
+        $before = $sent();
+        [$s, , $body] = TestEnv::http('POST', self::$url . 'admin/forgot_password.php', null, [], $jar, ['_csrf' => $csrf, 'login' => 'capowner']);
+        $this->assertSame(200, $s);
+        $this->assertSame($before, $sent());
+        self::picture($jar, 'captcha.php', 'forgot');
+        [$s] = TestEnv::http('POST', self::$url . 'admin/forgot_password.php', null, [], $jar, ['_csrf' => $csrf, 'login' => 'capowner', 'captcha' => self::CODE]);
+        $this->assertSame(302, $s);
+        $this->assertSame($before + 1, $sent());
+        DB::query('DELETE FROM rate_limits');
+
+        // Trial sign-up (OTP mode): a normal address goes through without the picture.
+        Settings::setPlatform('signup_mode', 'otp');
+        Settings::flush();
+        $form = static fn (string $csrf, string $ts, string $email, array $extra = []) => ['_csrf' => $csrf, 'op' => 'register', 'ts' => $ts, 'hotel_name' => 'Smart Cafe', 'city' => 'Dwarka',
+            'owner_name' => 'Asha', 'mobile' => '9825077772', 'email' => $email, 'tv_estimate' => 2, 'language' => 'gu', 'password' => 'CafePass2026', 'accept_terms' => 1] + $extra;
+        $count = static fn (string $email) => (int) DB::value('SELECT COUNT(*) FROM signups WHERE email = :e', ['e' => $email]);
+        [$jar, $csrf, $html] = self::open('signup.php');
+        $this->assertStringNotContainsString('data-captcha=', $html);
+        $this->assertStringContainsString('name="' . Captcha::HONEYPOT . '"', $html);
+        preg_match('/name="ts" value="([^"]+)"/', $html, $t);
+        [$s, , , $head] = TestEnv::http('POST', self::$url . 'signup.php', null, [], $jar, $form($csrf, html_entity_decode($t[1]), 'asha.patel@smartcafe.test'));
+        $this->assertSame(302, $s);
+        $this->assertStringContainsString('step=verify', $head);
+        $this->assertSame(1, $count('asha.patel@smartcafe.test'));
+        // "Send a new code" without the picture while this network asked for at most 3 codes.
+        $sid = (int) DB::value("SELECT id FROM signups WHERE email = 'asha.patel@smartcafe.test'");
+        [, , $html] = TestEnv::http('GET', self::$url . 'signup.php?step=verify', null, [], $jar);
+        $this->assertStringNotContainsString('data-captcha=', $html);
+        foreach ([2, 3] as $n) {
+            DB::query('UPDATE signups SET otp_expires_at = DATE_SUB(otp_expires_at, INTERVAL 2 MINUTE) WHERE id = :id', ['id' => $sid]);
+            TestEnv::http('POST', self::$url . 'signup.php?step=verify', null, [], $jar, ['_csrf' => $csrf, 'op' => 'resend']);
+            $this->assertSame($n, (int) DB::value('SELECT otp_sends FROM signups WHERE id = :id', ['id' => $sid]));
+        }
+        // 3 codes from this network now: the next sign-up (4th code) needs the picture.
+        $this->assertSame(3, Captcha::events('otp', '127.0.0.1'));
+        [$jar, $csrf, $html] = self::open('signup.php');
+        $this->assertStringContainsString('data-captcha="signup"', $html);
+        preg_match('/name="ts" value="([^"]+)"/', $html, $t);
+        [, , $body] = TestEnv::http('POST', self::$url . 'signup.php', null, [], $jar, $form($csrf, html_entity_decode($t[1]), 'second@smartcafe.test'));
+        $this->assertSame(0, $count('second@smartcafe.test'));
+        $this->assertStringContainsString('Please complete the security check below.', $body);
+        DB::query('DELETE FROM rate_limits');
+
+        // Throw-away or machine-made address: the form comes back with the picture, nothing is stored or sent.
+        foreach (['bot@mailinator.com', 'xkqzvbnmtr@gmail.com'] as $bad) {
+            [$jar, $csrf, $html] = self::open('signup.php');
+            $this->assertStringNotContainsString('data-captcha=', $html);
+            preg_match('/name="ts" value="([^"]+)"/', $html, $t);
+            [$s, , $body] = TestEnv::http('POST', self::$url . 'signup.php', null, [], $jar, $form($csrf, html_entity_decode($t[1]), $bad));
+            $this->assertSame(0, $count($bad), $bad);
+            $this->assertStringContainsString('data-captcha="signup"', $body, $bad);
+            $this->assertStringContainsString('Please complete the security check below.', $body);
+            // Answered: accepted.
+            preg_match('/name="ts" value="([^"]+)"/', $body, $t);
+            self::picture($jar, 'captcha.php', 'signup');
+            [, , $body] = TestEnv::http('POST', self::$url . 'signup.php', null, [], $jar, $form($csrf, html_entity_decode($t[1]), $bad, ['captcha' => self::CODE]));
+            if (str_ends_with($bad, 'mailinator.com')) { // past the picture, the sign-up itself refuses throw-away mailboxes
+                $this->assertSame(0, $count($bad));
+                $this->assertStringContainsString('temporary email addresses are not accepted', $body);
+            } else {
+                $this->assertSame(1, $count($bad), $bad);
+            }
+        }
+        $this->assertFalse(Captcha::suspiciousEmail('akshay.kanani@gmail.com'));
+        $this->assertFalse(Captcha::suspiciousEmail('rahul.sharma9876543210@gmail.com'));
+        $this->assertFalse(Captcha::suspiciousEmail('shreeji.hotels2024@rediffmail.com'));
+        $this->assertTrue(Captcha::suspiciousEmail('a8f3k2m9x7q1b5z4@gmail.com'));
+        $this->assertTrue(Captcha::suspiciousEmail('x@sub.yopmail.com'));
+        Settings::setPlatform('signup_mode', 'manual');
+        Settings::flush();
     }
 }

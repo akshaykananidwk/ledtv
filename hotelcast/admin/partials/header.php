@@ -71,9 +71,7 @@ $hdrLicense = $user ? License::banner() : null;
 <meta name="hc-ajax" content="<?= e(admin_url('ajax.php')) ?>">
 <meta name="hc-panel" content="<?= e($hdrPanel) ?>">
 <title><?= e($pageTitle) ?> · <?= e($hdrShellName) ?></title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap/css/bootstrap.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
 <?php foreach ($extraStyles as $s): ?>

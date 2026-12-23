@@ -360,3 +360,78 @@ p{margin:0 0 1rem}
 .btn-wa{background:#1a7f43;color:#fff;border-color:#1a7f43;box-shadow:0 8px 20px -8px rgba(26,127,67,.7)}
 .btn-wa:hover{background:#156b38;color:#fff}
 .wa-row{margin-top:0}
+
+/* ================================================================ 2.11.0 3D hero, feature tabs, complete feature list */
+.stage3d{perspective:1300px;perspective-origin:50% 35%;min-height:400px;display:grid;place-items:center;padding:10px 0 40px}
+.scene{position:relative;width:min(100%,520px);aspect-ratio:16/11;transform-style:preserve-3d;
+  transform:rotateX(var(--rx,7deg)) rotateY(var(--ry,-12deg));animation:sway 10s ease-in-out infinite}
+.scene.tilt{animation:none;transition:transform .35s ease-out}
+@keyframes sway{0%,100%{transform:rotateX(7deg) rotateY(-16deg)}50%{transform:rotateX(4deg) rotateY(-4deg)}}
+.tv3{position:absolute;transform-style:preserve-3d}
+.tv3-c{left:9%;top:4%;width:82%;transform:translateZ(50px);animation:bob 6s ease-in-out infinite}
+.tv3-l{left:-17%;top:20%;width:42%;transform-origin:right center;transform:translateZ(-70px) rotateY(34deg)}
+.tv3-r{right:-15%;top:12%;width:38%;transform-origin:left center;transform:translateZ(-70px) rotateY(-34deg)}
+@keyframes bob{0%,100%{transform:translateZ(50px) translateY(0)}50%{transform:translateZ(50px) translateY(-8px)}}
+.tv3 .tv-screen,.tv3-screen{box-shadow:0 40px 70px -25px rgba(0,0,0,.8),0 0 0 2px rgba(255,255,255,.1)}
+.tv3 .tv-screen::after,.tv3-screen::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(125deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 38%)}
+.tv3-screen{position:relative;aspect-ratio:16/9;border:8px solid #0b0b14;border-radius:12px;overflow:hidden;color:#fff;font-size:.62rem}
+.s-menu{background:linear-gradient(160deg,#1f2937,#111827);padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.s-menu .m-head{font-weight:700;color:#fbbf24;font-size:.78rem;border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:3px}
+.s-menu .m-row{display:flex;align-items:center;gap:5px}.s-menu .m-row b{margin-left:auto;color:#86efac}
+.s-menu .veg{width:7px;height:7px;border:1px solid #16a34a;display:inline-block;position:relative}
+.s-token{background:linear-gradient(135deg,#0d9488,#2563eb);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.s-token b{font-size:2.1rem;line-height:1;letter-spacing:.02em;text-shadow:0 4px 14px rgba(0,0,0,.35);animation:pulse 2.4s ease-in-out infinite}
+.s-token small{opacity:.85;text-transform:uppercase;letter-spacing:.1em}.s-token span{opacity:.9;margin-top:3px}
+.stage3d .phone{position:absolute;left:-2%;bottom:-6%;width:31%;transform:translateZ(130px) rotateY(14deg);font-size:.72rem;padding:9px;border-radius:18px}
+.stage3d .phone .ph-row{padding:4px 2px}.stage3d .phone .ph-btn{padding:5px}
+.floor3{position:absolute;left:0;right:0;bottom:-14%;height:36%;transform:translateZ(-40px) rotateX(80deg);
+  background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent);pointer-events:none}
+@media (max-width:860px){.stage3d{min-height:0;padding:20px 0 50px}.scene{width:min(88%,460px)}}
+@media (max-width:640px){
+  .scene{width:80%}
+  .tv3-l{left:-14%;width:40%}.tv3-r{right:-12%;width:36%}
+  .tv3-screen{font-size:.5rem;border-width:5px}.s-menu{padding:5px 6px;gap:2px}.s-menu .m-head{font-size:.6rem}
+  .s-token b{font-size:1.4rem}
+  .stage3d .phone{display:block;width:34%;font-size:.55rem;padding:6px;border-width:4px;border-radius:14px;bottom:-12%}
+  .stage3d .phone .ph-row:nth-child(4){display:none}
+}
+@media (prefers-reduced-motion:reduce){.scene,.tv3-c,.s-token b{animation:none}}
+
+/* feature groups as tabs (landing.js adds .tabs-on; without JS every group stays visible) */
+.tabs-on [data-tab-panel]{display:none}
+.tabs-on [data-tab-panel].on{display:block;animation:fadein .3s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pill.on{background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;border-color:transparent}
+
+/* complete feature list */
+.sec-all{background:var(--soft)}
+.allf{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;align-items:start}
+.allf-g{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 18px;box-shadow:var(--shadow)}
+.allf-g summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:56px;font-weight:700;font-size:1.05rem}
+.allf-g summary::-webkit-details-marker{display:none}
+.allf-g summary small{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border-radius:999px;padding:1px 9px;font-size:.8rem}
+.allf-g summary i{margin-left:auto;transition:transform .2s;color:#db2777}
+.allf-g[open] summary i{transform:rotate(180deg)}
+.allf-g ul:not(.apps){list-style:none;margin:0 0 14px;padding:0}
+.allf-g li{padding:6px 0 6px 24px;position:relative;font-size:.94rem;color:var(--muted);border-top:1px solid var(--line)}
+.allf-g li b{color:var(--ink)}
+.allf-g ul:not(.apps) li::before{content:"\F26A";font-family:"bootstrap-icons";position:absolute;left:0;top:6px;color:#16a34a}
+.apps-sm{margin:0 0 16px}.apps-sm li{min-height:34px;padding:.2rem .7rem;font-size:.85rem;border-top:1px solid var(--line)}
+@media (max-width:860px){.allf{grid-template-columns:1fr}}
+
+/* phones: long card rows become swipeable rows, so the page stays short (all text stays in the page) */
+@media (max-width:640px){
+  .sec-usecases .g4,.steps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:18px 16px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .sec-usecases .g4>.card,.steps>.step{flex:0 0 84%;scroll-snap-align:center}
+  .sec-usecases .g4>.card:hover{transform:none}
+  .feat{padding:12px}
+  .sec-head{margin-bottom:28px}
+}
+/* phones: the 3D wall first, small, so it is seen right away; the buttons follow close below */
+@media (max-width:860px){.hero-in>.hero-art.stage3d{order:-1;padding:0 0 18px}.hero{padding-top:18px}}
+/* 2.11.0 speed: each language loads only its own web font. The language names in the switcher ("ગુજરાતી",
+   "हिन्दी") use the phone's built-in font, so an English page no longer downloads the Gujarati and Hindi fonts. */
+.lang-en{--font:"Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.lang-gu{--font:"Noto Sans","Noto Sans Gujarati",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.lang-hi{--font:"Noto Sans","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}

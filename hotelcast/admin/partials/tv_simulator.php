@@ -14,7 +14,7 @@ declare(strict_types=1);
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title><?= e(__('TV preview')) ?> · <?= e($label) ?></title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
 <script src="<?= e(asset('vendor/hlsjs/hls.min.js')) ?>" defer></script>
 <style>

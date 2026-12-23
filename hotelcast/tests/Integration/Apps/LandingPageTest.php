@@ -257,4 +257,75 @@ final class LandingPageTest extends TestCase
     {
         $this->assertSame('', TestEnv::phpErrors());
     }
+
+    /**
+     * 2.11.0 The home page lists every module of the registry (core/Features.php) and every display app, in the page
+     * and in the JSON-LD featureList, so visitors and search engines see the complete feature set; translated.
+     */
+    public function testCompleteFeatureListFromTheRegistry(): void
+    {
+        [$s, $html] = self::get('?lang=en');
+        $this->assertSame(200, $s);
+        $this->assertStringContainsString('id="all-features"', $html);
+        $this->assertStringContainsString('href="#all-features"', $html, 'in the menu');
+        $index = Landing::featureIndex();
+        $n = Landing::featureCount();
+        $this->assertGreaterThan(40, $n);
+        $this->assertStringContainsString('— ' . $n . ' modules', $html);
+        $this->assertMatchesRegularExpression('#<b>' . $n . '</b><span>modules and features#', $html);
+        preg_match('#<section class="sec sec-all" id="all-features".*?</section>#s', $html, $sec);
+        foreach (Features::all() as $k => $d) {
+            if (in_array($k, Landing::INTERNAL_MODULES, true)) {
+                continue;
+            }
+            $this->assertStringContainsString('<b>' . e($d['label']) . '</b>', $sec[0], $k);
+        }
+        $this->assertStringNotContainsString('<b>Platform</b>', $sec[0]);
+        foreach (Landing::APPS as [, $label]) {
+            $this->assertStringContainsString(e($label), $sec[0]);
+        }
+        preg_match('#<script type="application/ld\+json" nonce="[^"]+">(.+?)</script>#s', $html, $m);
+        $ld = json_decode($m[1], true);
+        foreach (['Proof of play', 'HDMI-CEC', 'Video walls', 'PMS integration', 'Token queue', 'Cricket score'] as $f) {
+            $this->assertContains($f, $ld['featureList'], $f);
+        }
+        $this->assertCount($n + count(Landing::APPS), $ld['featureList']);
+        // Gujarati: group titles and module names translated.
+        [, $gu] = self::get('?lang=gu');
+        $this->assertStringContainsString('બધી સુવિધાઓ', $gu);
+        $this->assertStringContainsString('<b>' . I18n::translate('Video walls', 'gu') . '</b>', $gu);
+        $this->assertNotSame('Video walls', I18n::translate('Video walls', 'gu'));
+        // Feature groups work as tabs: every panel stays in the page.
+        foreach (Landing::FEATURE_GROUPS as [$gid]) {
+            $this->assertStringContainsString('id="f-' . $gid . '" data-tab-panel', $html);
+            $this->assertStringContainsString('data-tab="f-' . $gid . '"', $html);
+        }
+        $this->assertStringContainsString('class="hero-art stage3d"', $html);
+    }
+
+    /** 2.11.0 The public pages use the small icon font: every icon they show exists in it; no outside fonts anywhere public. */
+    public function testSmallIconFontCoversThePublicPages(): void
+    {
+        $css = (string) file_get_contents(HC_ROOT . '/assets/landing/icons.css');
+        $this->assertLessThan(20000, filesize(HC_ROOT . '/assets/landing/icons.woff2'));
+        $pages = ['', '?lang=gu', '?lang=hi'];
+        foreach (Audiences::ALL as $slug => $_) {
+            $pages[] = 'for/' . $slug;
+        }
+        foreach ($pages as $path) {
+            [$s, $html] = self::get($path);
+            $this->assertSame(200, $s, $path);
+            $this->assertStringContainsString('landing/icons.css', $html, $path);
+            $this->assertStringNotContainsString('bootstrap-icons.min.css', $html, $path);
+            preg_match_all('/\bbi-[a-z0-9]+(?:-[a-z0-9]+)*/', $html, $m);
+            foreach (array_unique($m[0]) as $icon) {
+                $this->assertStringContainsString('.' . $icon . '::before', $css, $path . ': ' . $icon . ' — run tools/landing-icons.py');
+            }
+        }
+        foreach (['admin/login.php', 'signup.php', 'admin/forgot_password.php', 'demo.php'] as $path) {
+            [, $html] = self::get($path);
+            $this->assertStringNotContainsString('fonts.googleapis', $html, $path);
+            $this->assertStringNotContainsString('fonts.gstatic', $html, $path);
+        }
+    }
 }

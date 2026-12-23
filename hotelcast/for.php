@@ -128,7 +128,7 @@ $langUrl = static fn (string $code): string => Audiences::url($slug, $code);
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="192x192" href="<?= e(admin_url('pwa_icon.php', ['s' => 192])) ?>">
 <link rel="apple-touch-icon" href="<?= e(admin_url('pwa_icon.php', ['s' => 180])) ?>">
-<link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('landing/icons.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('landing/landing.css')) ?>">
 <style nonce="<?= e($nonce) ?>">:root{--brand:<?= e($accent) ?>;--brand-dark:<?= e(Branding::shade($accent, 0.6)) ?>}</style>
 <script type="application/ld+json" nonce="<?= e($nonce) ?>"><?= json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

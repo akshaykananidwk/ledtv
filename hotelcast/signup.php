@@ -10,6 +10,7 @@
 declare(strict_types=1);
 require __DIR__ . '/core/bootstrap.php';
 require_once __DIR__ . '/admin/partials/common.php';
+require_once __DIR__ . '/admin/partials/auth_side.php';
 
 Auth::startSession();
 if (isset($_GET['lang']) && is_string($_GET['lang']) && isset(I18n::LANGUAGES[$_GET['lang']])) {
@@ -31,19 +32,18 @@ function signup_page(string $title, callable $body, array $brand, string $lang):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title><?= e($title) ?> · <?= e($brand['product']) ?></title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap/css/bootstrap.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/admin.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/auth.css')) ?>">
 <style>:root{--hc-accent:<?= e($brand['color']) ?>;--hc-accent-dark:<?= e(Branding::shade($brand['color'])) ?>}
-.hc-login{background:radial-gradient(circle at 20% 20%,<?= e($brand['color']) ?>,#0f172a 65%);min-height:100vh;padding:24px 16px}
-.hc-login .card{max-width:640px;width:100%;margin:0 auto}
 .hc-hp{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
 .terms-box{max-height:180px;overflow:auto;white-space:pre-wrap;font-size:.85rem}</style>
 </head>
 <body class="hc-admin lang-<?= e($lang) ?>">
-<div class="hc-login d-block">
+<div class="hc-login hc-auth"><div class="auth-wrap has-side wide">
+  <?= auth_side($brand['product'], 'signup') ?>
   <div class="card shadow-lg"><div class="card-body p-3 p-sm-5">
     <div class="text-center mb-3">
       <?php if ($brand['logo_url']): ?><img src="<?= e($brand['logo_url']) ?>" alt="" style="max-height:60px;max-width:200px" class="mb-2">
@@ -59,7 +59,7 @@ function signup_page(string $title, callable $body, array $brand, string $lang):
       · <a href="<?= e(admin_url('login.php')) ?>"><?= e(__('Log in')) ?></a>
     </div>
   </div></div>
-</div>
+</div></div>
 <?= AkEarn::scriptTag() ?>
 <?= AdTracking::tags() ?>
 </body>
@@ -102,9 +102,13 @@ if (is_post()) {
         } elseif ($age < (int) Signup::setting('signup_min_seconds')) {
             $errors['_'] = __('That was very fast. Please check your details and send the form again.');
         }
+        $postedEmail = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
         if (!$errors && Captcha::enabled()) {
-            if (!Captcha::verify('signup', $_POST['captcha'] ?? null)) { // 2.10.7 picture captcha
-                $errors['captcha'] = __('The security code is wrong. Please type the characters of the new picture.');
+            // 2.11.0 smart policy: the picture only for a bot-like / throw-away address or after more than 3 codes
+            // or sign-ups from this network in the hour; once shown it stays for this visitor.
+            if (Captcha::needed('signup', $postedEmail) && !Captcha::verify('signup', $_POST['captcha'] ?? null)) {
+                Captcha::flag('signup');
+                $errors['captcha'] = Captcha::error($_POST['captcha'] ?? null);
             }
         } elseif (!$errors && Signup::setting('signup_captcha') === '1' && !Signup::captchaValid($_POST['captcha'] ?? null)) {
             $errors['captcha'] = __('Wrong answer to the math question.');
@@ -118,6 +122,10 @@ if (is_post()) {
             }
             if (!$errors) {
                 $r = Signup::register($data, $ip, (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+                Captcha::record('signup');
+                if ($r['next'] === 'verify') {
+                    Captcha::record('otp'); // the first code was e-mailed
+                }
                 AdTracking::queue('sign_up', ['method' => 'trial_form']); // 2.10.9 sent by the browser on the next page, after consent
                 if ($r['next'] === 'created') {
                     $u = DB::one('SELECT * FROM users WHERE id = :id', ['id' => $r['user_id']]);
@@ -140,11 +148,16 @@ if (is_post()) {
             redirect(base_url('signup.php'));
         }
         if ($op === 'resend') {
-            if (!Captcha::verify('otp', $_POST['captcha'] ?? null)) { // 2.10.7: a new code is only sent after the captcha
-                $errors['_'] = __('The security code is wrong. Please type the characters of the new picture.');
+            if (Captcha::needed('otp') && !Captcha::verify('otp', $_POST['captcha'] ?? null)) {
+                // 2.11.0 smart policy: the picture only after more than 3 codes from this network in the hour.
+                Captcha::flag('otp');
+                $errors['_'] = Captcha::error($_POST['captcha'] ?? null);
                 $sentOk = false;
             } else {
                 $sentOk = Signup::sendOtp($sid, true);
+                if ($sentOk) {
+                    Captcha::record('otp');
+                }
             }
             $_SESSION['hc_signup_mailfail'] = Signup::$mailFailed;
             $notice = !empty($errors['_']) ? null : ($sentOk ? __('We sent a new code.') : (Signup::$mailFailed ? null : __('Please wait a minute before asking for a new code (max. 3 codes).')));
@@ -208,7 +221,7 @@ if ($step === 'verify') {
           <button class="btn btn-primary btn-lg w-100"><i class="bi bi-shield-check"></i> <?= e(__('Verify and start trial')) ?></button>
         </form>
         <form method="post" action="<?= e(base_url('signup.php?step=verify')) ?>" class="mt-3 border rounded p-2"><?= Csrf::field() ?><input type="hidden" name="op" value="resend">
-          <?= Captcha::field('otp') ?>
+          <?= Captcha::field('otp', null, '', Captcha::needed('otp')) ?>
           <button class="btn btn-outline-secondary btn-sm" id="resendBtn" data-wait="<?= (int) $wait ?>"<?= $wait > 0 ? ' disabled' : '' ?>><?= e(__('Send a new code')) ?><span id="resendWait"><?= $wait > 0 ? ' (' . (int) $wait . ' s)' : '' ?></span></button></form>
         <script>
         (function () {
@@ -241,29 +254,26 @@ signup_page(__('Start your :n-day free trial', ['n' => $days]), static function 
     <form method="post" action="<?= e(base_url('signup.php')) ?>" class="row g-3" novalidate autocomplete="on" data-ak-form>
       <?= Csrf::field() ?><input type="hidden" name="op" value="register"><input type="hidden" name="ts" value="<?= e(Signup::formToken()) ?>">
       <div class="hc-hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off" value=""></div>
-      <div class="col-sm-7"><label class="form-label" for="hotel_name"><?= e(__('Business name')) ?> *</label>
+      <div class="col-12"><label class="form-label" for="hotel_name"><?= e(__('Business name')) ?> *</label>
         <input class="form-control<?= $cls('hotel_name') ?>" id="hotel_name" name="hotel_name" value="<?= $v('hotel_name') ?>" required maxlength="120" autocomplete="organization"><?= $err('hotel_name') ?></div>
-      <div class="col-sm-5"><label class="form-label" for="city"><?= e(__('City')) ?> *</label>
+      <div class="col-7 col-sm-8"><label class="form-label" for="city"><?= e(__('City')) ?> *</label>
         <input class="form-control<?= $cls('city') ?>" id="city" name="city" value="<?= $v('city') ?>" required maxlength="80" autocomplete="address-level2"><?= $err('city') ?></div>
+      <div class="col-5 col-sm-4"><label class="form-label" for="tv_estimate"><?= e(__('Screens / TVs')) ?> *</label>
+        <input class="form-control<?= $cls('tv_estimate') ?>" type="number" id="tv_estimate" name="tv_estimate" value="<?= $v('tv_estimate') ?>" min="1" max="2000" required inputmode="numeric"><?= $err('tv_estimate') ?></div>
       <div class="col-sm-6"><label class="form-label" for="owner_name"><?= e(__('Your name')) ?> *</label>
         <input class="form-control<?= $cls('owner_name') ?>" id="owner_name" name="owner_name" value="<?= $v('owner_name') ?>" required maxlength="120" autocomplete="name"><?= $err('owner_name') ?></div>
       <div class="col-sm-6"><label class="form-label" for="mobile"><?= e(__('Mobile / WhatsApp')) ?> *</label>
         <input class="form-control<?= $cls('mobile') ?>" type="tel" id="mobile" name="mobile" value="<?= $v('mobile') ?>" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="+91 98xxx xxxxx"><?= $err('mobile') ?></div>
-      <div class="col-sm-8"><label class="form-label" for="email"><?= e(__('Email')) ?> *</label>
+      <div class="col-12"><label class="form-label" for="email"><?= e(__('Email')) ?> *</label>
         <input class="form-control<?= $cls('email') ?>" type="email" id="email" name="email" value="<?= $v('email') ?>" required maxlength="190" autocomplete="email" autocapitalize="none" spellcheck="false"><?= $err('email') ?></div>
-      <div class="col-sm-4"><label class="form-label" for="tv_estimate"><?= e(__('Screens / TVs')) ?> *</label>
-        <input class="form-control<?= $cls('tv_estimate') ?>" type="number" id="tv_estimate" name="tv_estimate" value="<?= $v('tv_estimate') ?>" min="1" max="2000" required inputmode="numeric"><?= $err('tv_estimate') ?></div>
-      <div class="col-sm-8"><label class="form-label" for="password"><?= e(__('Choose a password')) ?> *</label>
+      <div class="col-12"><label class="form-label" for="password"><?= e(__('Choose a password')) ?> *</label>
         <div class="input-group"><input class="form-control<?= $cls('password') ?>" type="password" id="password" name="password" required autocomplete="new-password" minlength="8" aria-describedby="pwHelp">
           <button class="btn btn-outline-secondary" type="button" onclick="var p=document.getElementById('password');p.type=p.type==='password'?'text':'password'" aria-label="<?= e(__('Show password')) ?>"><i class="bi bi-eye"></i></button></div>
         <div class="progress mt-1" style="height:4px"><div class="progress-bar" id="pwBar" style="width:0"></div></div>
         <div class="form-text" id="pwHelp"><span id="pwLabel"></span> <?= e(__('At least 8 characters with letters and numbers.')) ?></div><?= $err('password') ?></div>
-      <div class="col-sm-4"><label class="form-label" for="language"><?= e(__('Language')) ?></label>
-        <select class="form-select" id="language" name="language">
-          <?php foreach (I18n::LANGUAGES as $code => $name): ?><option value="<?= e($code) ?>"<?= (($old['language'] ?? $lang) === $code) ? ' selected' : '' ?>><?= e($name) ?></option><?php endforeach; ?>
-        </select></div>
+      <input type="hidden" name="language" value="<?= e(is_string($old['language'] ?? null) && isset(I18n::LANGUAGES[$old['language']]) ? $old['language'] : $lang) ?>"><?php /* 2.11.0 the page language (switch below the form): one field less */ ?>
       <?php if (Captcha::enabled()): ?>
-      <div class="col-sm-8"><?= Captcha::field('signup') ?><?= $err('captcha') ?></div>
+      <?php if (Captcha::needed('signup', is_string($old['email'] ?? null) ? $old['email'] : '')): ?><div class="col-sm-8"><?= Captcha::field('signup') ?><?= $err('captcha') ?></div><?php else: ?><?= Captcha::honeypot() ?><?php endif; ?>
       <?php elseif ($captcha !== null): ?>
       <div class="col-sm-6"><label class="form-label" for="captcha"><?= e(__('Spam check: what is :q?', ['q' => $captcha])) ?> *</label>
         <input class="form-control<?= $cls('captcha') ?>" id="captcha" name="captcha" inputmode="numeric" maxlength="3" required autocomplete="off"><?= $err('captcha') ?></div>
@@ -273,7 +283,7 @@ signup_page(__('Start your :n-day free trial', ['n' => $days]), static function 
         <div class="form-check"><input class="form-check-input<?= $cls('accept_terms') ?>" type="checkbox" id="accept_terms" name="accept_terms" value="1"<?= !empty($old['accept_terms']) ? ' checked' : '' ?> required>
           <label class="form-check-label" for="accept_terms"><?= e(__('I accept the terms of the free trial.')) ?></label><?= $err('accept_terms') ?></div>
       </div>
-      <div class="col-12"><button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-rocket-takeoff"></i> <?= e(__('Start free trial')) ?></button></div>
+      <div class="col-12"><button type="submit" class="btn btn-primary btn-lg w-100" id="signupSubmit"><i class="bi bi-rocket-takeoff"></i> <?= e(__('Start free trial')) ?></button></div>
     </form>
     <?php if ($waUrl): ?>
       <div class="text-center mt-4 pt-3 border-top" id="waHelp"><p class="small text-muted mb-2"><?= e(__('Questions before you start? Ask us on WhatsApp.')) ?></p>
@@ -284,6 +294,9 @@ signup_page(__('Start your :n-day free trial', ['n' => $days]), static function 
     <?php endif; ?>
     <script>
     (function () {
+      // 2.11.0 one press only: the button shows it is working (no double sign-ups on a slow network).
+      var sb = document.getElementById('signupSubmit');
+      if (sb && sb.form) { sb.form.addEventListener('submit', function () { setTimeout(function () { sb.disabled = true; sb.innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + sb.textContent; }, 0); }); }
       var p = document.getElementById('password'), bar = document.getElementById('pwBar'), lbl = document.getElementById('pwLabel');
       var L = <?= json_embed([__('Weak'), __('Fair'), __('Good'), __('Strong')]) ?>, C = ['bg-danger', 'bg-warning', 'bg-info', 'bg-success'];
       p.addEventListener('input', function () {

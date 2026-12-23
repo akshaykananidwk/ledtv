@@ -32,6 +32,19 @@ screen-wise schedule karo, emergency message moklo, TV reboot/update karo.*
 | Android TV app | [`android/`](android) | Kotlin, ExoPlayer 2.19, Retrofit, OkHttp, Glide, WorkManager — min SDK 21, target 34 |
 | Documentation | [`docs/`](docs) | Install guide, TV setup, admin guide, API, developer guide (tenancy + extension points), security, test report |
 
+## What's new in 2.11.0 — 3D home page, every feature on the front page, captcha only for bots, faster
+
+| Change | Detail |
+|---|---|
+| **3D home page** | A wall of TVs and a phone in pure CSS 3D (no library). It turns with the mouse on desktop, sways on phones and stays still with "reduce motion" |
+| **All features on the front page** | New "All features" section listing every module from the module registry, by group with a description, plus all display apps. The same list goes into the JSON-LD `featureList` for Google. New modules appear by themselves |
+| **Shorter on phones** | Feature groups are tabs; the "Who is it for" cards and the steps swipe. The page went from about 22,500 px to about 13,000 px, with all text still in the page |
+| **Captcha only when needed** | Default "smart" policy: shown only after more than 3 codes (OTP), sign-ups or "forgot password" requests from one network in an hour, after 3 wrong log-ins, or for a throw-away or machine-made e-mail. "Always" can still be chosen in Platform settings → Security |
+| **Log in / sign-up** | New look with a 3D side panel. Sign-up has one field less (language) and a button that cannot be pressed twice |
+| **Speed** | Home page 495 KB → 148 KB (English): a small icon font, only the page language's font, and no Google Fonts anywhere |
+
+Details: `docs/modules/home_2_11.md`, `docs/modules/captcha.md`.
+
 ## What's new in 2.10.10 — WhatsApp button
 
 | Change | Detail |

@@ -188,8 +188,13 @@ final class MigrationUpgradeTest extends TestCase
             $this->assertSame(200, $s);
             $this->assertSame(1, $j['data']['hotel']['id']);
             $this->assertSame(self::$ids['room2'], $j['data']['room']['id']);
-            // 2.10.7: a real (non-sandbox) installation asks owners / platform admins for the captcha after the
-            // upgrade; switched off here so the scripted logins below can sign in.
+            // 2.10.7 / 2.11.0: a real (non-sandbox) installation has the captcha on after the upgrade, with the
+            // smart policy: a normal log-in page shows no picture (only the hidden bot trap); "always" shows it.
+            // Switched off here so the scripted logins below can sign in.
+            [, , $html] = TestEnv::http('GET', $url . 'admin/login.php');
+            $this->assertStringNotContainsString('data-captcha="login"', $html);
+            $this->assertStringContainsString('name="hc_website"', $html);
+            self::$pdo->exec("INSERT INTO system_settings (hotel_id, setting_key, setting_value) VALUES (0, 'captcha_policy', 'always') ON DUPLICATE KEY UPDATE setting_value = 'always'");
             [, , $html] = TestEnv::http('GET', $url . 'admin/login.php');
             $this->assertStringContainsString('data-captcha="login"', $html);
             self::$pdo->exec("INSERT INTO system_settings (hotel_id, setting_key, setting_value) VALUES (0, 'captcha_enabled', '0') ON DUPLICATE KEY UPDATE setting_value = '0'");

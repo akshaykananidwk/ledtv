@@ -23,7 +23,7 @@ final class MarketplacePortal
     {
         header('Cache-Control: no-store');
         header('X-Robots-Tag: noindex');
-        header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");
+        header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'");
         self::startSession();
         $lang = $_GET['lang'] ?? null;
         if (is_string($lang) && isset(self::LANGUAGES[$lang])) {
@@ -180,7 +180,7 @@ final class MarketplacePortal
 <meta name="robots" content="noindex">
 <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
 <title><?= e($title) ?> · <?= e(__('Advertise')) ?> · <?= e($brand['product']) ?></title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap/css/bootstrap.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('advertise/advertise.css')) ?>">

@@ -1,0 +1,33 @@
+/* 2.11.0 Log in, sign up and password pages: side panel with a small 3D wall of screens on wide screens,
+   a clean card with big touch targets everywhere. Loaded after admin.css. */
+.hc-login.hc-auth{min-height:100vh;display:grid;place-items:center;padding:24px 16px;
+  background:radial-gradient(900px 500px at 0% 0%,var(--hc-accent,#7c3aed) 0%,transparent 60%),linear-gradient(135deg,#1e1b4b 0%,#4c1d95 40%,#9d174d 75%,#9a3412 100%)}
+.auth-wrap{width:100%;max-width:1080px;display:grid;grid-template-columns:1fr;gap:40px;align-items:center}
+.auth-wrap.has-side{grid-template-columns:1fr minmax(0,500px)}
+.auth-wrap .card{border:0;border-radius:22px;box-shadow:0 30px 80px -30px rgba(0,0,0,.6);max-width:500px;width:100%;margin:0 auto;animation:authin .45s ease both}
+.auth-wrap.wide .card{max-width:640px}.auth-wrap.has-side.wide{grid-template-columns:1fr minmax(0,640px)}
+@keyframes authin{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.auth-wrap .form-control,.auth-wrap .form-select,.auth-wrap .input-group-text{min-height:48px;border-radius:12px}
+.auth-wrap .input-group>:not(:first-child){border-top-left-radius:0;border-bottom-left-radius:0}
+.auth-wrap .input-group>:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
+.auth-wrap .btn-lg{border-radius:14px;min-height:54px;font-weight:700}
+.auth-wrap .btn-primary{background:linear-gradient(135deg,#ea580c,#db2777);border:0;box-shadow:0 10px 24px -10px rgba(219,39,119,.8)}
+.auth-wrap .btn-primary:hover{filter:brightness(1.07)}
+.auth-side{color:#fff}
+.auth-side h2{font-size:clamp(1.6rem,2.6vw,2.3rem);font-weight:700;line-height:1.3;margin:0 0 18px}
+.auth-kicker{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:.3rem .9rem;font-weight:600;margin:0 0 14px}
+.auth-side ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.auth-side li{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 12px;font-weight:600}
+.auth-side li i{color:#fde68a;margin-right:6px}
+.auth-note{margin:18px 0 0;color:#d1fae5;font-weight:600}
+.auth-3d{perspective:900px;height:170px;position:relative;margin:0 0 22px;transform-style:preserve-3d}
+.a3{position:absolute;top:20px;aspect-ratio:16/9;border:7px solid #0b0b14;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:2rem;box-shadow:0 30px 50px -20px rgba(0,0,0,.7)}
+.a3::after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.22),transparent 40%)}
+.a3-c{left:22%;width:56%;top:0;background:linear-gradient(135deg,#f59e0b,#ea580c 45%,#be185d);transform:translateZ(40px);animation:a3bob 6s ease-in-out infinite}
+.a3-l{left:0;width:34%;background:linear-gradient(160deg,#1f2937,#111827);transform-origin:right;transform:rotateY(35deg) translateZ(-40px);color:#fbbf24;font-size:1.5rem}
+.a3-r{right:0;width:34%;background:linear-gradient(135deg,#0d9488,#2563eb);transform-origin:left;transform:rotateY(-35deg) translateZ(-40px);font-size:1.3rem}
+.a3-live{position:absolute;top:6px;left:8px;background:#dc2626;font-size:.6rem;font-weight:700;padding:1px 6px;border-radius:5px}
+@keyframes a3bob{0%,100%{transform:translateZ(40px) translateY(0)}50%{transform:translateZ(40px) translateY(-7px)}}
+@media (max-width:991px){.auth-wrap.has-side,.auth-wrap.has-side.wide{grid-template-columns:1fr}.auth-side{display:none}}
+@media (max-width:575px){.hc-login.hc-auth{padding:12px 10px;align-items:start}.auth-wrap .card-body{padding:22px 16px!important}}
+@media (prefers-reduced-motion:reduce){.a3-c,.auth-wrap .card{animation:none}}

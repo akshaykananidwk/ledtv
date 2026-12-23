@@ -33,9 +33,13 @@ if (is_post()) {
     $login = req_str('login', $_POST, 190);
     if ($login === '') {
         $error = __('Enter your email address or username.');
-    } elseif (Captcha::honeypotTripped() || !Captcha::verify('forgot', $_POST['captcha'] ?? null)) {
-        $error = __('The security code is wrong. Please type the characters of the new picture.'); // 2.10.7
+    } elseif (Captcha::honeypotTripped()) {
+        $error = __('The security code is wrong. Please type the characters of the new picture.');
+    } elseif (Captcha::needed('forgot', '', $login) && !Captcha::verify('forgot', $_POST['captcha'] ?? null)) {
+        Captcha::flag('forgot'); // 2.11.0 smart policy: after 3 requests from this network or for a bot-like address
+        $error = Captcha::error($_POST['captcha'] ?? null);
     } else {
+        Captcha::record('forgot');
         $status = PasswordReset::request($login, client_ip());
         $wait = (int) (HC_PWRESET_MIN_MS - (microtime(true) - $start) * 1000);
         if ($wait > 0) {
@@ -76,7 +80,7 @@ auth_page(__('Forgot password?'), static function () use ($sent, $error, $login,
           <input type="text" class="form-control form-control-lg" id="login" name="login" value="<?= e($login) ?>" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="190" inputmode="email">
         </div>
       </div>
-      <?= Captcha::field('forgot') ?>
+      <?= Captcha::field('forgot', null, '', Captcha::needed('forgot', '', $login)) ?>
       <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-send"></i> <?= e(__('Send reset link')) ?></button>
     </form>
     <div class="text-center mt-3 small"><a href="<?= e(admin_url('login.php', $bq)) ?>"><i class="bi bi-arrow-left"></i> <?= e(__('Back to login')) ?></a></div>

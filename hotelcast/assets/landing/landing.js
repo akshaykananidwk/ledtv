@@ -32,6 +32,52 @@
   }
 
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 2.11.0 feature groups as tabs: one group visible at a time (every group stays in the page for search engines).
+  Array.prototype.forEach.call(doc.querySelectorAll('[data-tabs]'), function (box) {
+    var tabs = box.querySelectorAll('[data-tab]');
+    if (!tabs.length) return;
+    function show(id, focus) {
+      Array.prototype.forEach.call(box.querySelectorAll('[data-tab-panel]'), function (p) { p.classList.toggle('on', p.id === id); });
+      Array.prototype.forEach.call(tabs, function (t) {
+        var on = t.getAttribute('data-tab') === id;
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-current', on ? 'true' : 'false');
+      });
+      if (focus) { var p = doc.getElementById(id); if (p && p.getBoundingClientRect().top < 0) p.scrollIntoView({ block: 'start' }); }
+    }
+    box.classList.add('tabs-on');
+    var first = tabs[0].getAttribute('data-tab');
+    var hash = (location.hash || '').slice(1);
+    show(box.querySelector('[data-tab="' + hash + '"]') ? hash : first, false);
+    Array.prototype.forEach.call(tabs, function (t) {
+      t.addEventListener('click', function (e) { e.preventDefault(); show(t.getAttribute('data-tab'), true); });
+    });
+    window.addEventListener('hashchange', function () {
+      var h = (location.hash || '').slice(1);
+      if (box.querySelector('[data-tab="' + h + '"]')) show(h, false);
+    });
+  });
+
+  // 2.11.0 3D hero follows the mouse (desktop only; phones keep the slow sway, reduced motion keeps it still).
+  var scene = doc.querySelector('.scene');
+  var heroEl = doc.querySelector('.hero');
+  if (scene && heroEl && !reduce && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    var raf = 0;
+    heroEl.addEventListener('pointermove', function (e) {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0;
+        var r = heroEl.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        scene.classList.add('tilt');
+        scene.style.setProperty('--ry', (-10 + x * 22).toFixed(1) + 'deg');
+        scene.style.setProperty('--rx', (6 - y * 10).toFixed(1) + 'deg');
+      });
+    });
+    heroEl.addEventListener('pointerleave', function () { scene.classList.remove('tilt'); scene.style.removeProperty('--ry'); scene.style.removeProperty('--rx'); });
+  }
+
   if (!('IntersectionObserver' in window)) return;
 
   // Highlight the section in view.

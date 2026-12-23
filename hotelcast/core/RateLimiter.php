@@ -25,6 +25,14 @@ final class RateLimiter
         return 0;
     }
 
+    /** 2.11.0 Hits of $key in the current window (0 when none), without adding one. */
+    public static function count(string $key, int $windowSec): int
+    {
+        $now = time();
+        return (int) DB::value('SELECT hits FROM rate_limits WHERE rl_key = :k AND window_start = :w',
+            ['k' => substr($key, 0, 190), 'w' => $now - ($now % $windowSec)]);
+    }
+
     public static function cleanup(): void
     {
         DB::query('DELETE FROM rate_limits WHERE window_start < :t', ['t' => time() - 3600]);

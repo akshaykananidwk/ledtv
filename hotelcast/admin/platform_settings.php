@@ -66,6 +66,9 @@ if (is_post()) {
         case 'security':
             // 2.10.7 captcha against bots on log in, registration, forgot password and code (OTP) pages (core/Captcha.php).
             Settings::setPlatform('captcha_enabled', !empty($_POST['captcha_enabled']) ? '1' : '0');
+            // 2.11.0 when to show it: smart (only when something looks like a bot, default) or always.
+            $pol = req_str('captcha_policy', $_POST, 10);
+            Settings::setPlatform('captcha_policy', in_array($pol, Captcha::POLICIES, true) ? $pol : 'smart');
             break;
 
         case 'credit':
@@ -307,6 +310,12 @@ require __DIR__ . '/partials/header.php';
   <?= Csrf::field() ?><input type="hidden" name="op" value="security"><input type="hidden" name="tab" value="security">
   <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="captcha_enabled" value="1" id="cap_on"<?= $capOn ? ' checked' : '' ?>>
     <label class="form-check-label" for="cap_on"><strong><?= e(__('Ask for the security code (captcha)')) ?></strong></label></div></div>
+  <div class="col-12"><span class="form-label d-block fw-semibold"><?= e(__('When')) ?></span>
+    <div class="form-check"><input class="form-check-input" type="radio" name="captcha_policy" value="smart" id="cap_smart"<?= Captcha::policy() === 'smart' ? ' checked' : '' ?>>
+      <label class="form-check-label" for="cap_smart"><?= e(__('Only when it looks like a bot (recommended)')) ?>
+        <span class="d-block small text-muted"><?= e(__('Normal visitors never see it. It appears after more than 3 codes (OTP) or sign-ups from one network in an hour, more than 3 "forgot password" requests, 3 wrong log-ins, or for a throw-away or machine-made e-mail address.')) ?></span></label></div>
+    <div class="form-check"><input class="form-check-input" type="radio" name="captcha_policy" value="always" id="cap_always"<?= Captcha::policy() === 'always' ? ' checked' : '' ?>>
+      <label class="form-check-label" for="cap_always"><?= e(__('Always on the forms below')) ?></label></div></div>
   <div class="col-12 small">
     <p class="mb-1"><?= e(__('Asked on:')) ?></p>
     <ul class="mb-2">

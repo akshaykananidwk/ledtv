@@ -55,8 +55,7 @@ $hotelName = $hid ? (string) Settings::getFor($hid, 'hotel_name', '') : '';
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e(__('Live demo')) ?> · <?= e($brand['product']) ?></title>
 <meta name="description" content="<?= e(__('Try :product: TV and digital signage management with a live demo.', ['product' => $brand['product']])) ?>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap/css/bootstrap.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/admin.css')) ?>">

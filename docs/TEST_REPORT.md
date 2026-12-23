@@ -1,3 +1,26 @@
+# 2.11.0 — 3D home page, complete feature list, smart captcha, faster public pages (2026-12-23, branch claude/home-3d-2.11.0)
+
+- **PHP suite:** 710 tests, 28,512 assertions.
+  - 1 failure: `MigrationUpgradeTest` expected the captcha on every log-in page. That is no longer true with the new smart default, so the test now checks both policies and passes.
+  - New tests:
+    - `CaptchaTest::test7SmartPolicyOnlyWhenRisky` — a normal log-in, sign-up and code request without a picture; the picture after 3 wrong log-ins, the 4th reset request, the 4th code (OTP) from one network, a throw-away address and a machine-made address; it is really checked.
+    - `LandingPageTest::testCompleteFeatureListFromTheRegistry` — every registry module and display app is in the page and in the JSON-LD `featureList`; Gujarati; tabs.
+    - `LandingPageTest::testSmallIconFontCoversThePublicPages` — every icon on home and the 5 `/for/` pages is in the subset; no Google Fonts on log-in, sign-up, password and demo pages.
+- **Browser (Chromium):**
+  - The 3D hero renders on desktop and on phones (Pixel 5), with no sideways scrolling and no JavaScript errors.
+  - The wall turns with the mouse.
+  - Feature tabs switch by click and by `#f-…` link.
+  - No icon is missing on home (en/gu) or on the 5 audience pages.
+  - The 2.10.10 WhatsApp / cookie-banner check (3 phones × 4 pages) still passes: 0 problems.
+- **Speed (phone, first visit, local server):**
+
+  | Page | Before | After |
+  |---|---|---|
+  | Home (English) | 495 KB | 148 KB |
+  | Home (Gujarati) | ~540 KB | 246 KB |
+  | Log in, sign-up | used Google Fonts | no outside requests |
+  | Home page height on a phone | ~22,500 px | ~13,000 px |
+
 # 2.10.10 — WhatsApp button on the public pages (2026-12-23)
 
 - **PHP suite:** 707 tests, 27,933 assertions, 0 failures. That is +1 test: `AudiencePagesTest::testWhatsAppButtonWithPageMessage`. It checks:

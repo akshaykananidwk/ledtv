@@ -27,6 +27,8 @@ $demo = Demo::publicEnabled();
 $plans = Landing::plans();
 $stats = Landing::stats();
 $appCount = Landing::appCount();
+$featureIndex = Landing::featureIndex(); // 2.11.0 complete list from the module registry
+$featureCount = Landing::featureCount();
 $phone = Landing::phoneLinks($brand['support_phone']);
 $email = filter_var($brand['support_email'], FILTER_VALIDATE_EMAIL) ? $brand['support_email'] : '';
 $hasContact = $phone['tel'] || $email !== '';
@@ -61,6 +63,11 @@ $jsonLd = [
     'description' => $description,
     'url' => base_url(),
     'inLanguage' => array_keys(I18n::LANGUAGES),
+    // 2.11.0 every module and display app, so search engines see the complete feature set
+    'featureList' => array_merge(
+        array_merge(...array_map(static fn (array $g): array => array_map(static fn (array $i): string => __($i[0]), $g[1]), array_values($featureIndex))),
+        array_map(static fn (array $a): string => __($a[1]), Landing::APPS)
+    ),
 ];
 $prices = array_values(array_filter(array_map(static fn ($p) => $p['price'], $plans), static fn ($v) => $v > 0));
 if ($prices) {
@@ -85,6 +92,7 @@ $cta = static function (string $extra = '') use ($loggedIn, $signup, $trialDays,
 $nav = [
     'usecases' => __('Who is it for'),
     'features' => __('Features'),
+    'all-features' => __('All features'), // 2.11.0
     'how' => __('How it works'),
     'plans' => __('Plans'),
     'faq' => __('FAQ'),
@@ -118,7 +126,7 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
 <link rel="icon" type="image/png" sizes="192x192" href="<?= e(admin_url('pwa_icon.php', ['s' => 192])) ?>">
 <link rel="apple-touch-icon" href="<?= e(admin_url('pwa_icon.php', ['s' => 180])) ?>">
 <link rel="preload" href="<?= e(base_url('assets/fonts/noto-sans-latin-700-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('landing/icons.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('landing/landing.css')) ?>">
 <style nonce="<?= e($nonce) ?>">:root{--brand:<?= e($accent) ?>;--brand-dark:<?= e(Branding::shade($accent, 0.6)) ?>}</style>
 <script type="application/ld+json" nonce="<?= e($nonce) ?>"><?= json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
@@ -189,27 +197,44 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
         <li><i class="bi bi-pc-display" aria-hidden="true"></i> PC</li>
       </ul>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <div class="tv">
-        <div class="tv-screen">
-          <div class="z-video"><span class="live"><i class="bi bi-record-fill"></i> LIVE</span><i class="bi bi-play-circle-fill play"></i><span class="z-cap"><?= e(__('Live aarti')) ?></span></div>
-          <div class="z-side">
-            <div class="z-clock">07:00</div>
-            <div class="z-title"><?= e(__('Today\'s special')) ?></div>
-            <div class="z-item"><span class="veg"></span><?= e(__('Gujarati thali')) ?></div>
-            <div class="z-item"><span class="veg"></span><?= e(__('Masala chai')) ?></div>
-            <div class="z-token"><small><?= e(__('Token')) ?></small> A-25</div>
+    <div class="hero-art stage3d" aria-hidden="true">
+      <!-- 2.11.0 3D wall of screens (pure CSS 3D, no library; tilts with the mouse on desktop, still with reduced motion) -->
+      <div class="scene">
+        <div class="tv3 tv3-l">
+          <div class="tv3-screen s-menu">
+            <div class="m-head"><?= e(__('Menu board')) ?></div>
+            <div class="m-row"><span class="veg"></span><?= e(__('Gujarati thali')) ?><b>₹180</b></div>
+            <div class="m-row"><span class="veg"></span><?= e(__('Masala chai')) ?><b>₹20</b></div>
+            <div class="m-row"><span class="veg"></span><?= e(__('Offers')) ?><b>-20%</b></div>
           </div>
-          <div class="z-ticker"><span><?= e(__('Welcome! · Evening aarti at 7:00 pm · 20% off this week · Free Wi-Fi: scan the QR code')) ?></span></div>
         </div>
-        <div class="tv-stand"></div>
-      </div>
-      <div class="phone">
-        <div class="ph-bar"></div>
-        <div class="ph-row"><i class="bi bi-tv"></i> <?= e(__('Entrance')) ?> <b class="dot on"></b></div>
-        <div class="ph-row"><i class="bi bi-tv"></i> <?= e(__('Counter 1')) ?> <b class="dot on"></b></div>
-        <div class="ph-row"><i class="bi bi-tv"></i> <?= e(__('Waiting area')) ?> <b class="dot on"></b></div>
-        <div class="ph-btn"><i class="bi bi-send-fill"></i> <?= e(__('Push now')) ?></div>
+        <div class="tv3 tv3-c">
+          <div class="tv-screen">
+            <div class="z-video"><span class="live"><i class="bi bi-record-fill"></i> LIVE</span><i class="bi bi-play-circle-fill play"></i><span class="z-cap"><?= e(__('Live aarti')) ?></span></div>
+            <div class="z-side">
+              <div class="z-clock">07:00</div>
+              <div class="z-title"><?= e(__('Today\'s special')) ?></div>
+              <div class="z-item"><span class="veg"></span><?= e(__('Gujarati thali')) ?></div>
+              <div class="z-item"><span class="veg"></span><?= e(__('Masala chai')) ?></div>
+              <div class="z-token"><small><?= e(__('Token')) ?></small> A-25</div>
+            </div>
+            <div class="z-ticker"><span><?= e(__('Welcome! · Evening aarti at 7:00 pm · 20% off this week · Free Wi-Fi: scan the QR code')) ?></span></div>
+          </div>
+          <div class="tv-stand"></div>
+        </div>
+        <div class="tv3 tv3-r">
+          <div class="tv3-screen s-token">
+            <small><?= e(__('Token')) ?></small><b>A-25</b><span><?= e(__('Counter 1')) ?></span>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="ph-bar"></div>
+          <div class="ph-row"><i class="bi bi-tv"></i> <?= e(__('Entrance')) ?> <b class="dot on"></b></div>
+          <div class="ph-row"><i class="bi bi-tv"></i> <?= e(__('Counter 1')) ?> <b class="dot on"></b></div>
+          <div class="ph-row"><i class="bi bi-tv"></i> <?= e(__('Waiting area')) ?> <b class="dot on"></b></div>
+          <div class="ph-btn"><i class="bi bi-send-fill"></i> <?= e(__('Push now')) ?></div>
+        </div>
+        <div class="floor3"></div>
       </div>
     </div>
   </div>
@@ -222,6 +247,7 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
       <div class="num"><b><?= e(Landing::roundDown($stats['screens'])) ?></b><span><?= e(__('screens managed')) ?></span></div>
       <div class="num"><b><?= e(Landing::roundDown($stats['customers'])) ?></b><span><?= e(__('businesses')) ?></span></div>
     <?php endif; ?>
+    <div class="num"><b><?= (int) $featureCount ?></b><span><?= e(__('modules and features')) ?></span></div>
     <div class="num"><b><?= (int) $appCount ?></b><span><?= e(__('ready-made display apps')) ?></span></div>
     <div class="num"><b>3</b><span><?= e(__('languages: English, ગુજરાતી, हिन्दी')) ?></span></div>
     <div class="num"><b>4×4</b><span><?= e(__('video walls')) ?></span></div>
@@ -255,7 +281,7 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
 </section>
 
 <!-- ============================================================ features -->
-<section class="sec sec-features" id="features" aria-labelledby="ft-title">
+<section class="sec sec-features" id="features" aria-labelledby="ft-title" data-tabs>
   <div class="wrap">
     <div class="sec-head">
       <p class="kicker"><?= e(__('Features')) ?></p>
@@ -264,14 +290,14 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
     </div>
     <div class="jump" role="list">
       <?php foreach (Landing::FEATURE_GROUPS as [$gid, $gicon, $gcolor, $gtitle]): ?>
-        <a role="listitem" class="pill <?= e($gcolor) ?>" href="#f-<?= e($gid) ?>"><i class="bi <?= e($gicon) ?>" aria-hidden="true"></i> <?= e(__($gtitle)) ?></a>
+        <a role="listitem" class="pill <?= e($gcolor) ?>" href="#f-<?= e($gid) ?>" data-tab="f-<?= e($gid) ?>"><i class="bi <?= e($gicon) ?>" aria-hidden="true"></i> <?= e(__($gtitle)) ?></a>
       <?php endforeach; ?>
-      <a role="listitem" class="pill c-saffron" href="#f-apps"><i class="bi bi-grid-1x2" aria-hidden="true"></i> <?= e(__('Apps on screen')) ?></a>
-      <a role="listitem" class="pill c-blue" href="#f-devices"><i class="bi bi-hdd-network" aria-hidden="true"></i> <?= e(__('Works on')) ?></a>
+      <a role="listitem" class="pill c-saffron" href="#f-apps" data-tab="f-apps"><i class="bi bi-grid-1x2" aria-hidden="true"></i> <?= e(__('Apps on screen')) ?></a>
+      <a role="listitem" class="pill c-blue" href="#f-devices" data-tab="f-devices"><i class="bi bi-hdd-network" aria-hidden="true"></i> <?= e(__('Works on')) ?></a>
     </div>
 
     <?php foreach (Landing::FEATURE_GROUPS as $i => [$gid, $gicon, $gcolor, $gtitle, $gintro, $items]): ?>
-      <div class="fgroup <?= e($gcolor) ?>" id="f-<?= e($gid) ?>">
+      <div class="fgroup <?= e($gcolor) ?>" id="f-<?= e($gid) ?>" data-tab-panel>
         <div class="fgroup-head">
           <span class="ic ic-lg"><i class="bi <?= e($gicon) ?>" aria-hidden="true"></i></span>
           <div><h3><?= e(__($gtitle)) ?></h3><p><?= e(__($gintro)) ?></p></div>
@@ -287,7 +313,7 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
       </div>
       <?php if ($gid === 'content'): ?>
         <!-- display apps -->
-        <div class="fgroup c-saffron" id="f-apps">
+        <div class="fgroup c-saffron" id="f-apps" data-tab-panel>
           <div class="fgroup-head">
             <span class="ic ic-lg"><i class="bi bi-grid-1x2" aria-hidden="true"></i></span>
             <div><h3><?= e(__('Apps on screen')) ?></h3><p><?= e(__(':n ready-made display apps — fill in a simple form and the TV shows a beautiful, live screen. 12 festive themes, clock and weather included.', ['n' => $appCount])) ?></p></div>
@@ -328,7 +354,7 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
       </div>
     </div>
 
-    <div class="fgroup c-blue" id="f-devices">
+    <div class="fgroup c-blue" id="f-devices" data-tab-panel>
       <div class="fgroup-head">
         <span class="ic ic-lg"><i class="bi bi-hdd-network" aria-hidden="true"></i></span>
         <div><h3><?= e(__('Works on')) ?></h3><p><?= e(__('Use the TVs you already have — no expensive special hardware.')) ?></p></div>
@@ -338,6 +364,34 @@ $langUrl = static fn (string $code): string => '?lang=' . $code;
           <div class="feat reveal"><i class="bi <?= e($icon) ?>" aria-hidden="true"></i><div><h4><?= e(__($t)) ?></h4><p><?= e(__($txt)) ?></p></div></div>
         <?php endforeach; ?>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ complete feature list (2.11.0) -->
+<section class="sec sec-all" id="all-features" aria-labelledby="all-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker"><?= e(__('All features')) ?></p>
+      <h2 id="all-title"><?= e(__('Everything :product can do — :n modules', ['product' => $product, 'n' => $featureCount])) ?></h2>
+      <p><?= e(__('The complete list of modules and display apps. Your plan decides which ones are switched on; you can add more any time.')) ?></p>
+    </div>
+    <div class="allf">
+      <?php $gi = 0; foreach ($featureIndex as $g => [$gTitle, $items]): ?>
+        <details class="allf-g"<?= $gi++ < 2 ? ' open' : '' ?>>
+          <summary><span><?= e(__($gTitle)) ?></span> <small><?= count($items) ?></small><i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+          <ul>
+            <?php foreach ($items as [$label, $desc]): ?>
+              <li><b><?= e(__($label)) ?></b><?php if ($desc !== ''): ?> — <?= e(__($desc)) ?><?php endif; ?></li>
+            <?php endforeach; ?>
+          </ul>
+          <?php if ($g === 'display_apps'): ?>
+            <ul class="apps apps-sm">
+              <?php foreach (Landing::APPS as [$icon, $label]): ?><li><i class="bi <?= e($icon) ?>" aria-hidden="true"></i> <?= e(__($label)) ?></li><?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+        </details>
+      <?php endforeach; ?>
     </div>
   </div>
 </section>

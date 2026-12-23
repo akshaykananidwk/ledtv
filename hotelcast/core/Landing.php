@@ -223,6 +223,37 @@ final class Landing
             . '<i class="bi bi-whatsapp" aria-hidden="true"></i> ' . e(__('Chat on WhatsApp')) . '</a>';
     }
 
+    /** Modules of the platform's own admin (not something a customer uses): left out of the public feature list. */
+    public const INTERNAL_MODULES = ['platform', 'update'];
+
+    /**
+     * 2.11.0 Complete public feature list, straight from the module registry (core/Features.php), so a new module
+     * shows up on the home page by itself. @return array<string, array{0:string, 1:array<int, array{0:string,1:string}>}>
+     * group key => [group title, [[label, description], …]] (English keys, translate with __()).
+     */
+    public static function featureIndex(): array
+    {
+        $out = [];
+        foreach (Features::grouped(true) as $g => $items) {
+            $list = [];
+            foreach ($items as $k => $d) {
+                if (!in_array($k, self::INTERNAL_MODULES, true)) {
+                    $list[] = [(string) $d['label'], (string) $d['description']];
+                }
+            }
+            if ($list) {
+                $out[$g] = [Features::GROUPS[$g] ?? $g, $list];
+            }
+        }
+        return $out;
+    }
+
+    /** Number of modules in the public feature list. */
+    public static function featureCount(): int
+    {
+        return array_sum(array_map(static fn (array $g): int => count($g[1]), self::featureIndex()));
+    }
+
     // ------------------------------------------------------------------ static content (English keys)
 
     /** Who is it for: [icon, colour class, title, [examples]]. Every example maps to an existing module. */

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../core/bootstrap.php';
 require_once __DIR__ . '/partials/common.php';
+require_once __DIR__ . '/partials/auth_side.php';
 
 Auth::startSession();
 
@@ -39,6 +40,7 @@ if (Auth::user()) {
 
 $error = null;
 $username = '';
+$showCaptcha = false;
 if (is_post()) {
     Csrf::check();
     $username = req_str('username', $_POST, 190);
@@ -47,9 +49,10 @@ if (is_post()) {
         $error = __('Invalid username or password.'); // 2.10.7 bot filled the hidden field
     } elseif ($username === '' || $password === '') {
         $error = __('Enter your email or username and your password.');
-    } elseif (Captcha::loginNeedsCaptcha($username) && !Captcha::verify('login', $_POST['captcha'] ?? null)) {
-        // 2.10.7 captcha for owners / platform / unknown names (not for staff accounts); checked before the password.
-        $error = __('The security code is wrong. Please type the characters of the new picture.');
+    } elseif (Captcha::needed('login', '', $username) && !Captcha::verify('login', $_POST['captcha'] ?? null)) {
+        // 2.11.0 smart policy: only after repeated wrong log-ins (2.10.7 "always": owners / platform / unknown names).
+        Captcha::flag('login');
+        $error = Captcha::error($_POST['captcha'] ?? null);
     } else {
         [$ok, $msg] = Auth::attempt($username, $password);
         if ($ok) {
@@ -58,6 +61,9 @@ if (is_post()) {
         $error = $msg;
     }
 }
+
+// 2.11.0 the picture only when needed (smart policy), e.g. after 3 wrong log-ins; "always" keeps the old form.
+$showCaptcha = Captcha::enabled() && (Captcha::policy() === 'always' || Captcha::needed('login', '', $username));
 
 // White-label: platform branding, or a hotel's / reseller's branding with ?b=<hotel-slug>.
 $brandHotel = is_string($_GET['b'] ?? null) && preg_match('/^[a-z0-9-]{1,80}$/', $_GET['b'])
@@ -75,15 +81,16 @@ $user = null;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title><?= e(__('Log in')) ?> · <?= e($hotelName) ?></title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap/css/bootstrap.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/admin.css')) ?>">
-<style>:root{--hc-accent:<?= e($brand['color']) ?>;--hc-accent-dark:<?= e(Branding::shade($brand['color'])) ?>}.hc-login{background:radial-gradient(circle at 20% 20%,<?= e($brand['color']) ?>,#0f172a 65%)}</style>
+<link rel="stylesheet" href="<?= e(asset('css/auth.css')) ?>">
+<style>:root{--hc-accent:<?= e($brand['color']) ?>;--hc-accent-dark:<?= e(Branding::shade($brand['color'])) ?>}</style>
 </head>
 <body class="hc-admin lang-<?= e($lang) ?>">
-<div class="hc-login">
+<div class="hc-login hc-auth"><div class="auth-wrap<?= $brandHotel ? '' : ' has-side' ?>">
+  <?= $brandHotel ? '' : auth_side($brand['product']) ?>
   <div class="card shadow-lg">
     <div class="card-body p-4 p-sm-5">
       <div class="text-center mb-4">
@@ -120,7 +127,7 @@ $user = null;
             <button class="btn btn-outline-secondary" type="button" onclick="var p=document.getElementById('password');p.type=p.type==='password'?'text':'password'" aria-label="<?= e(__('Show password')) ?>"><i class="bi bi-eye"></i></button>
           </div>
         </div>
-        <?= Captcha::field('login', null, __('Staff accounts can leave this empty.')) ?>
+        <?= Captcha::field('login', null, Captcha::policy() === 'always' ? __('Staff accounts can leave this empty.') : '', $showCaptcha) ?>
         <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-box-arrow-in-right"></i> <?= e(__('Log in')) ?></button>
       </form>
       <?php if (!$brandHotel && (Signup::enabled() || Demo::publicEnabled())): // Free trial (#17) / public demo (#21) ?>
@@ -139,6 +146,6 @@ $user = null;
       </div>
     </div>
   </div>
-</div>
+</div></div>
 </body>
 </html>
